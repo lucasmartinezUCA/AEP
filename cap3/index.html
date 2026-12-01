@@ -651,14 +651,16 @@ function openClassroomWall(cls){
   const X0=-3.76,X1=-2.34,YT=2.1;
   const geo=wall.geometry,pos=geo.attributes.position,uv=geo.attributes.uv,M=wall.matrixWorld;
   const idx=geo.index?Array.from(geo.index.array):[...Array(pos.count).keys()];
-  const keep=[],S=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();
+  const keep=[],S=[],E=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();
   for(let i=0;i<idx.length;i+=3){
     a.fromBufferAttribute(pos,idx[i]).applyMatrix4(M);b.fromBufferAttribute(pos,idx[i+1]).applyMatrix4(M);c.fromBufferAttribute(pos,idx[i+2]).applyMatrix4(M);
     const xmin=Math.min(a.x,b.x,c.x),xmax=Math.max(a.x,b.x,c.x),ymin=Math.min(a.y,b.y,c.y),zmin=Math.min(a.z,b.z,c.z);
     const cut=zmin>3.74&&xmax>X0&&xmin<X1&&ymin<YT;
     if(!cut){keep.push(idx[i],idx[i+1],idx[i+2]);continue;}
     n.subVectors(c,b).cross(b.clone().sub(a)).normalize();
-    if(uv&&Math.abs(n.z)>.9&&a.z>3.98)[[a,idx[i]],[b,idx[i+1]],[c,idx[i+2]]].forEach(([p,k])=>S.push([p.x,p.y,p.z,uv.getX(k),uv.getY(k)]));
+    // the texture atlas mixes the plain wall with the painted door, so the UV mapping is taken only from the large plain wall faces
+    const area=new THREE.Vector3().subVectors(c,b).cross(b.clone().sub(a)).length()/2;
+    if(uv&&Math.abs(n.z)>.9&&a.z>4.0)[[a,idx[i]],[b,idx[i+1]],[c,idx[i+2]]].forEach(([p,k])=>{E.push([p.x,p.y]);if(area>1)S.push([p.x,p.y,p.z,uv.getX(k),uv.getY(k)]);});
   }
   geo.setIndex(keep);
   if(S.length<3)return;
@@ -667,7 +669,7 @@ function openClassroomWall(cls){
     const m=new THREE.Matrix3().set(A[0][0],A[0][1],A[0][2],A[1][0],A[1][1],A[1][2],A[2][0],A[2][1],A[2][2]);m.invert();
     const e=m.elements;return [e[0]*B[0]+e[3]*B[1]+e[6]*B[2],e[1]*B[0]+e[4]*B[1]+e[7]*B[2],e[2]*B[0]+e[5]*B[1]+e[8]*B[2]];};
   const fu=fit(3),fv=fit(4);
-  const xs=S.map(s=>s[0]),ys=S.map(s=>s[1]),z=S.reduce((t,s)=>t+s[2],0)/S.length-.004;
+  const xs=E.map(s=>s[0]),ys=E.map(s=>s[1]),z=S.reduce((t,s)=>t+s[2],0)/S.length-.004;
   const xa=Math.min(...xs),xb=Math.max(...xs),ya=Math.min(...ys),yb=Math.max(...ys);
   const rects=[[xa,X0,ya,yb],[X1,xb,ya,yb],[X0,X1,YT,yb]].filter(q=>q[1]-q[0]>.005&&q[3]-q[2]>.005);
   const P=[],U=[];
