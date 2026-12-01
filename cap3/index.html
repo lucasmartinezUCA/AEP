@@ -590,6 +590,7 @@ function L2W(r,x,y,z){return [RX-z,y,r.pz+x];}
 function lbox(r,x0,x1,z0,z1){return [RX-z1,RX-z0,r.pz+x0,r.pz+x1];}   // local box -> world [x0,x1,z0,z1]
 
 const OBST=[];          // world boxes [x0,x1,z0,z1]
+const OSEG=[];          // world segments [x0,z0,x1,z1,halfWidth]
 const DESKS=[];         // seat positions in classroom-local coordinates
 [-3.38,-1.5,.39].forEach(x=>[-1.8,0,1.8].forEach(z=>DESKS.push({x:x+.31,z,ux:x})));
 const doors={};         // sliding panels per room
@@ -774,7 +775,9 @@ async function buildScene(){
 
   // obstacles inside Room A (classroom-local boxes)
   DESKS.forEach(D=>OBST.push(lbox(RA,D.ux-.05,D.ux+1.1,D.z-.5,D.z+.5)));
-  OBST.push(lbox(RA,1.8,3.3,-2.8,-1.05),lbox(RA,1.6,3.8,2.05,3.8),lbox(RA,-1.75,1.6,3.5,4.1),lbox(RA,3.25,3.7,-2.2,-1.6));
+  OBST.push(lbox(RA,1.8,3.3,-2.8,-1.05),lbox(RA,-1.75,1.6,3.5,4.1),lbox(RA,3.25,3.7,-2.2,-1.6));
+  // the standing board crosses the front corner diagonally: block only along its line, so the front of the room stays reachable
+  const s0=L2W(RA,1.62,0,3.55),s1=L2W(RA,3.7,0,2.35);OSEG.push([s0[0],s0[2],s1[0],s1[2],.14]);
 }
 function setBoard(phase){
   if(!boardCtx)return;const c=boardCtx,w=1024,h=640;
@@ -855,6 +858,8 @@ function free(x,z){
   const inDoor=x>=61.1&&x<=62.5&&z>RA.door-.45&&z<RA.door+.45&&doorOpen();
   if(!(inHall||inRoom||inDoor))return false;
   for(const o of OBST)if(x>o[0]-RAD&&x<o[1]+RAD&&z>o[2]-RAD&&z<o[3]+RAD)return false;
+  for(const g of OSEG){const dx=g[2]-g[0],dz=g[3]-g[1];const t=Math.max(0,Math.min(1,((x-g[0])*dx+(z-g[1])*dz)/(dx*dx+dz*dz)));
+    if(Math.hypot(x-(g[0]+t*dx),z-(g[1]+t*dz))<RAD+g[4])return false;}
   return true;
 }
 function walk(dt){
