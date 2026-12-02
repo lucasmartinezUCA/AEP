@@ -297,6 +297,7 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 (function(){
 "use strict";
@@ -784,42 +785,71 @@ const DESKS=[];         // seat positions in classroom-local coordinates
 const doors={};         // sliding panels per room
 let pickRoots=[];
 
+/* ---------- people (Quaternius character pack, CC0) ----------
+   Students use the last frame of the pack's SitDown clip, baked into a single "Seated" pose;
+   teachers loop the Idle clip. Sizes per room: children, teenagers, adults. */
+const PEOPLE={};const mixers=[];const talkers={};
+const AGE={A:{s:.5},B:{s:.58},C:{s:.66}};
+function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
+function dress(obj,o){
+  obj.traverse(m=>{
+    if(!m.isMesh)return;
+    m.material=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();
+    (Array.isArray(m.material)?m.material:[m.material]).forEach(mt=>{
+      const n=mt.name;
+      if(n==='Skin'&&o.skin)mt.color.copy(lin(o.skin));
+      else if(n==='Hair'&&o.hair)mt.color.copy(lin(o.hair));
+      else if((n==='Shirt'||n==='Clothes'&&o.top)&&(o.top||o.shirt))mt.color.copy(lin(o.top||o.shirt));
+      else if(n==='Pants'&&o.pants)mt.color.copy(lin(o.pants));
+      else if(n==='Black'&&o.suit)mt.color.copy(lin(o.suit));
+      else if(n==='Hat'||n==='Helmet')mt.visible=false;          // no hats in class
+    });
+    m.raycast=()=>{};m.frustumCulled=false;
+  });
+}
+function person(name,o,clipName){
+  const P=PEOPLE[name];const obj=THREE.SkeletonUtils.clone(P.scene);dress(obj,o);
+  const clip=P.animations.find(a=>a.name===clipName)||P.animations[0];
+  const mx=new THREE.AnimationMixer(obj);mx.clipAction(clip).play();mx.update(0);
+  let head=null;obj.traverse(b=>{if(b.isBone&&b.name==='Head')head=b;});
+  return {obj,mx,head};
+}
 function student(r,lx,lz,o){
   // seated on the model's chair (seat 0.46 m), facing the board (+x local = +z world)
   const w=L2W(r,lx,0,lz);
   const g=new THREE.Group();g.position.set(w[0],0,w[2]);scene.add(g);
-  const shirt=mat(o.shirt),skin=mat(o.skin),hair=mat(o.hair),pants=mat(0x3b4a57);
-  box(.34,.14,.36,pants,0,.53,.06,g);
-  box(.12,.46,.13,pants,-.09,.24,.24,g);box(.12,.46,.13,pants,.09,.24,.24,g);
-  const dy=r.id==='C'?.14:r.id==='B'?.07:0;   // older learners sit taller
-  const torso=cyl(.16+dy*.2,.19+dy*.2,.62+dy,shirt,0,.92+dy/2,-.02,g);
-  const head=sph(.16,skin,0,1.42+dy,0,g);
-  const h=sph(.17,hair,0,1.47+dy,-.04,g);h.scale.set(1,o.short?.7:.82,1);
-  if(o.long)box(.3,.32,.08,hair,0,1.27+dy,-.13,g);
-  sph(.022,mat(0x1d2a33),-.055,1.43+dy,.135,g);sph(.022,mat(0x1d2a33),.055,1.43+dy,.135,g);
-  [-1,1].forEach(s=>{const a=cyl(.045,.05,.34,shirt,s*.19,1.115,.16,g,10);a.rotation.x=1.92;sph(.05,skin,s*.17,1.08,.32,g);});
-  // pencil today, crayon the next day, on the model's desk top (1.05 m)
+  const sc=AGE[r.id].s,yoff=.48-.57*sc;
+  const P=person(o.model,o,'Seated');
+  P.obj.scale.setScalar(sc);P.obj.position.set(0,yoff,.42*sc);g.add(P.obj);
+  // an invisible box for aiming and clicking at the student
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.46,2.4*sc,.5),new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.set(0,yoff+1.45*sc,-.05);hit.userData.kid=o.idx;hit.userData.room=r.id;g.add(hit);pickRoots.push(g);
+  if(o.idx>=0&&P.head){(talkers[r.id]=talkers[r.id]||[])[o.idx]={bone:P.head,rx:P.head.rotation.x,ry:P.head.rotation.y};}
+  const top=new THREE.Vector3(w[0],yoff+2.75*sc,w[2]);
   if(r.id!=='A'){
     box(.21,.004,.29,mat(0xf7f5ee),-.02,1.055,.42,g);   // worksheet
     if(r.id==='C')cyl(.04,.035,.1,mat(o.mug||0x206582),.22,1.1,.36,g,12);   // coffee mug in the evening class
-    [torso,head,h].forEach(m=>{m.userData.kid=o.idx;m.userData.room=r.id;});pickRoots.push(g);
-    return {g,head,pos:new THREE.Vector3(w[0],1.66+dy,w[2])};
+    return {g,pos:top};
   }
+  // pencil today, crayon the next day, on the model's desk top (1.05 m)
   const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,8),mat(0xe8a23a));pencil.rotation.z=Math.PI/2;pencil.position.set(0,1.065,.42);g.add(pencil);
-  const ruler=box(.5,.008,.07,mat(0xf2d36b),0,1.058,.5,g);
+  box(.5,.008,.07,mat(0xf2d36b),0,1.058,.5,g);
   const crayon=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.24,8),mat(0x6a57d6));crayon.rotation.z=Math.PI/2;crayon.position.set(.04,1.068,.42);crayon.visible=false;g.add(crayon);
   deskItems.push({pencil,crayon});
-  [torso,head,h].forEach(m=>{m.userData.kid=o.idx;m.userData.room=r.id;});
-  pickRoots.push(g);
-  return {g,head,pos:new THREE.Vector3(w[0],1.66,w[2])};
+  return {g,pos:top};
 }
 function teacher(r,o){
   const w=L2W(r,3.45,0,-1.9);
-  const t=new THREE.Group();t.position.set(w[0],0,w[2]);t.rotation.y=Math.PI;scene.add(t);
-  const tSkin=mat(o.skin),tTop=mat(o.top),tPants=mat(0x092f49);
-  box(.13,.8,.14,tPants,-.08,.4,0,t);box(.13,.8,.14,tPants,.08,.4,0,t);
-  cyl(.17,.2,.62,tTop,0,1.11,0,t);sph(.16,tSkin,0,1.58,0,t);const th=sph(.17,mat(o.hair),0,1.64,-.04,t);th.scale.set(1,.85,1);
-  [-1,1].forEach(s=>cyl(.05,.05,.55,tTop,s*.22,1.08,0,t,10));
+  const P=person(o.model,o,'Idle');
+  P.obj.scale.setScalar(.66);P.obj.position.set(w[0],0,w[2]);P.obj.rotation.y=Math.PI;scene.add(P.obj);
+  mixers.push(P.mx);
+}
+/* the student who is speaking nods a little */
+function animatePeople(dt,now){
+  mixers.forEach(m=>m.update(dt));
+  const T=talkers[CUR];if(!T)return;
+  T.forEach((t,i)=>{if(!t)return;const on=st.mode==='room'&&i===speaking&&bal[i]&&bal[i].dataset.typing!=='1';
+    t.bone.rotation.x=t.rx+(on?Math.sin(now*.011)*.07:0);t.bone.rotation.y=t.ry+(on?Math.sin(now*.004)*.08:0);});
 }
 function signs(r){
   const draw=(c,w,h)=>{c.fillStyle='#092f49';c.fillRect(0,0,w,h);c.fillStyle='#cfaa65';c.fillRect(0,0,w,8);
@@ -939,7 +969,9 @@ async function buildScene(){
   ray=new THREE.Raycaster();ptr=new THREE.Vector2();
   setView(HALL.pos,HALL.tgt);
 
-  const [hall,proto]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb')]);
+  const PNAMES=['casual_female','casual_male','casual2_female','casual2_male','casual3_female','casual3_male','chef_female','worker_male','suit_female','suit_male','casual_bald','oldclassy_female','oldclassy_male'];
+  const loadPerson=n=>new Promise((res,rej)=>new THREE.GLTFLoader().load(MODEL_BASE+'people/'+n+'.glb',g=>{PEOPLE[n]=g;res();},undefined,rej));
+  const [hall,proto]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
   openClassroomWall(proto);
   const roomA=placeRoom(proto,ROOMS[0],0);placeRoom(proto,ROOMS[1],1);placeRoom(proto,ROOMS[2],2);
@@ -955,32 +987,36 @@ async function buildScene(){
     board.position.set(bw[0],bw[1],bw[2]);board.rotation.y=Math.PI;scene.add(board);
   });
   const keep=CUR;['A','B','C'].forEach(id=>{CUR=id;setBoard('today');});CUR=keep;
-  teacher(RA,{skin:0x8d5524,top:0xcfaa65,hair:0x1d1a17});
-  teacher(ROOMS[1],{skin:0xf1c27d,top:0x206582,hair:0x5a3a22});
-  teacher(ROOMS[2],{skin:0x6b3e1f,top:0x6a57d6,hair:0x1d1a17});
-  const skins=[0xf1c27d,0xc68642,0xe0ac69,0x8d5524,0xffdbac,0xa86b3c];
-  const shirts=[0x2b9c74,0xcfaa65,0x6a57d6,0x206582,0xc9463b,0x5d8aa8,0x8fbf9f,0xd98c5f];
-  const hairs=[0x2a1d14,0x5a3a22,0x1d1a17,0x8a5a2b,0x3b2a1e];
-  // named students: front row (nearest the board) and one in the middle row
-  const named=[{d:6,o:{skin:0xe0ac69,shirt:0xc9463b,hair:0x2a1d14,long:true}},
-               {d:7,o:{skin:0xffdbac,shirt:0x2b9c74,hair:0x8a5a2b}},
-               {d:8,o:{skin:0x8d5524,shirt:0xcfaa65,hair:0x1d1a17}},
-               {d:5,o:{skin:0xc68642,shirt:0x6a57d6,hair:0x1d1a17,long:true}}];
-  named.forEach((n,i)=>{n.o.idx=i;const D=DESKS[n.d];const s=student(RA,D.x,D.z,n.o);anchors[i]=s.pos;kidMeshes.push(s);});
-  let k=0;DESKS.forEach((D,di)=>{if(named.some(n=>n.d===di))return;k++;
-    student(RA,D.x,D.z,{skin:skins[k%6],shirt:shirts[(k*3)%8],hair:hairs[k%5],long:k%2===0,idx:-1});});
-  ANCH.A=anchors.slice();
+  teacher(RA,{model:'suit_female',skin:0x8d5524,suit:0x3f5a7a,hair:0x1d1a17});
+  teacher(ROOMS[1],{model:'suit_male',skin:0xf1c27d,suit:0x55595e,hair:0x5a3a22});
+  teacher(ROOMS[2],{model:'oldclassy_female',skin:0x6b3e1f,top:0xcfaa65,hair:0x1d1a17});
+  // the four students who speak in each room (desks 6, 7, 8: front row; desk 5: middle row)
   const CAST={
-    B:[{d:6,o:{skin:0xf1c27d,shirt:0x206582,hair:0x2a1d14}},{d:7,o:{skin:0xa86b3c,shirt:0xd98c5f,hair:0x1d1a17,long:true}},
-       {d:8,o:{skin:0xe0ac69,shirt:0x2b9c74,hair:0x3b2a1e}},{d:5,o:{skin:0xc68642,shirt:0xc9463b,hair:0x1d1a17,long:true}}],
-    C:[{d:6,o:{skin:0xe0ac69,shirt:0xc9463b,hair:0x3b2a1e,long:true,mug:0xcfaa65}},{d:7,o:{skin:0x8d5524,shirt:0x5d8aa8,hair:0x1d1a17,short:true}},
-       {d:8,o:{skin:0xffdbac,shirt:0x6a57d6,hair:0x1d1a17,long:true,mug:0x2b9c74}},{d:5,o:{skin:0xf1c27d,shirt:0x8fbf9f,hair:0x9a9a9a,short:true,mug:0xc9463b}}]};
-  ['B','C'].forEach((id,ri)=>{const r=ROOMS[ri+1];ANCH[id]=[];
-    CAST[id].forEach((n,i)=>{n.o.idx=i;const D=DESKS[n.d];ANCH[id].push(student(r,D.x,D.z,n.o).pos);});
-    let k=ri*3;DESKS.forEach((D,di)=>{if(CAST[id].some(n=>n.d===di))return;k++;
-      if(id==='C'&&k%3===0)return;   // a smaller evening class
-      student(r,D.x,D.z,{skin:skins[k%6],shirt:shirts[(k*5)%8],hair:id==='C'&&k%2?0x9a9a9a:hairs[k%5],long:k%2===0,short:id==='C'&&k%2===1,idx:-1});});
+    A:[{d:6,o:{model:'casual_female',skin:0xe0ac69,shirt:0xc9463b,hair:0x2a1d14}},
+       {d:7,o:{model:'casual_male',skin:0xffdbac,shirt:0x2b9c74,hair:0x8a5a2b}},
+       {d:8,o:{model:'casual2_male',skin:0x8d5524,shirt:0xcfaa65,hair:0x1d1a17}},
+       {d:5,o:{model:'casual2_female',skin:0xc68642,shirt:0x6a57d6,hair:0x1d1a17}}],
+    B:[{d:6,o:{model:'casual3_male',skin:0xf1c27d,shirt:0x206582,hair:0x2a1d14}},
+       {d:7,o:{model:'casual3_female',skin:0xa86b3c,shirt:0xd98c5f,hair:0x1d1a17}},
+       {d:8,o:{model:'casual_male',skin:0xe0ac69,shirt:0x2b9c74,hair:0x3b2a1e}},
+       {d:5,o:{model:'casual_female',skin:0xc68642,shirt:0xc9463b,hair:0x1d1a17}}],
+    C:[{d:6,o:{model:'chef_female',skin:0xe0ac69,hair:0x3b2a1e,mug:0xcfaa65}},
+       {d:7,o:{model:'worker_male',skin:0x8d5524,shirt:0x5d8aa8}},
+       {d:8,o:{model:'suit_female',skin:0xffdbac,hair:0x1d1a17,mug:0x2b9c74}},
+       {d:5,o:{model:'casual_bald',skin:0xf1c27d,shirt:0x8fbf9f,mug:0xc9463b}}]};
+  const EXTRA={A:['casual3_male','casual3_female','casual_male','casual2_female','casual3_female'],
+               B:['casual2_male','casual2_female','casual3_male','casual_female','casual2_male'],
+               C:['oldclassy_male','casual2_female','casual3_male']};
+  const skins=[0xf1c27d,0xc68642,0xe0ac69,0x8d5524,0xffdbac,0xa86b3c,0x6b3e1f];
+  const shirts=[0x2b9c74,0xcfaa65,0x6a57d6,0x206582,0xc9463b,0x5d8aa8,0x8fbf9f,0xd98c5f];
+  const hairs=[0x2a1d14,0x5a3a22,0x1d1a17,0x8a5a2b,0x3b2a1e,0x9a9a9a];
+  ROOMS.forEach((r,ri)=>{const id=r.id;ANCH[id]=[];
+    CAST[id].forEach((n,i)=>{n.o.idx=i;const D=DESKS[n.d];ANCH[id][i]=student(r,D.x,D.z,n.o).pos;});
+    const free=DESKS.map((D,di)=>di).filter(di=>!CAST[id].some(n=>n.d===di));
+    EXTRA[id].forEach((m,k)=>{const D=DESKS[free[k]];const q=ri*3+k;
+      student(r,D.x,D.z,{model:m,skin:skins[q%7],shirt:shirts[(q*3+1)%8],hair:hairs[id==='C'?(q%2?5:q%5):q%5],mug:shirts[q%8],idx:-1});});
   });
+  ANCH.A.forEach(a=>anchors.push(a));
   selRing=new THREE.Mesh(new THREE.RingGeometry(.42,.5,40),new THREE.MeshBasicMaterial({color:0xcfaa65,side:THREE.DoubleSide}));
   selRing.rotation.x=-Math.PI/2;selRing.position.y=.012;selRing.visible=false;scene.add(selRing);
 
@@ -1238,7 +1274,7 @@ function updateDoors(dt){
   ROOMS.forEach(r=>{const d=doors[r.id];if(!d||r.locked)return;const near=Math.hypot(view.pos.x-61.45,view.pos.z-r.door);
     const want=near<2.6?1:0;if(Math.abs(want-d.open)>.001)setDoor(r.id,d.open+(want-d.open)*Math.min(1,dt*6));});
 }
-function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;walk(dt);stepTween(now);updateDoors(dt);hotTarget(now);applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
+function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;walk(dt);stepTween(now);updateDoors(dt);animatePeople(dt,now);hotTarget(now);applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
 
 /* ---------- height, full screen ---------- */
 let lastH=0;
@@ -1273,7 +1309,7 @@ window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
 
 /* ---------- boot ---------- */
 fitHeight();renderKids();renderDecide();setStep(0);updateHint();updateCase();
-if(G.ok&&typeof THREE.GLTFLoader==='undefined')G.ok=false;
+if(G.ok&&(typeof THREE.GLTFLoader==='undefined'||!THREE.SkeletonUtils))G.ok=false;
 if(G.ok){
   buildScene().then(()=>{$('loading').hidden=true;}).catch(err=>{console.error(err);
     if(!renderer){G.ok=false;$('loading').hidden=true;$('fallback').hidden=false;canvas.hidden=true;$('resumeBtn').hidden=true;$('menuBtn').hidden=true;}
