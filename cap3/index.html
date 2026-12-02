@@ -1106,11 +1106,9 @@ function plantGarden(pack){
   const shrubs=['bush005','bush001','bush007','bush008'];
   const planting=new Map();
   function plant(name,x,z,height,angle){
-    // the building runs from z -12.9 to 46.6 and its two end façades reach west to x 48.4:
-    // nothing may grow through them (the crown is roughly 40% of the height on each side)
+    // nothing may grow into the building (x from 58.6, z from -10.4 to 42); the crown is roughly 40% of the height on each side
     const r=height*.4+.3;
-    if(x+r>48.2&&(Math.abs(z+12.75)<r+.4||Math.abs(z-46.45)<r+.4))return;
-    if(x+r>58.6&&z>-12.9-r&&z<46.6+r)return;
+    if(x+r>58.4&&z>-10.4-r&&z<42-r*-1)return;
     if(!planting.has(name))planting.set(name,[]);
     planting.get(name).push({x,z,height,angle});
   }
@@ -1171,19 +1169,28 @@ async function buildScene(){
   const vegetation=loadGLB(MODEL_BASE+'simple_low_poly_trees_and_bushes.glb').catch(error=>{console.warn('Garden vegetation could not load.',error);return null;});
   const [hall,proto,pack]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),vegetation,...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
-  /* Close both ends of the corridor with a wall between the last pair of pillars (x 58.9 to 61.45, floor to
-     ceiling), in the corridor's own paint, so nothing outside the building can be seen down the corridor. */
+  /* The building ends at the last pair of pillars of the corridor. Everything of the corridor model beyond
+     them (its end bays and the wing that turns towards the garden) is cut away with clipping planes, and
+     each end is closed by a solid end wall, inside and out, so the corridor no longer seems to carry on. */
+  const END={min:-9.97,max:41.57};   // just inside the end walls: the wings beyond start at z -10.2 and 41.6
+  renderer.localClippingEnabled=true;
+  const clip=[new THREE.Plane(new THREE.Vector3(0,0,1),-END.min),new THREE.Plane(new THREE.Vector3(0,0,-1),END.max)];
+  hall.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.clippingPlanes=clip;m.clipShadows=true;});});
   let paint=null;hall.traverse(o=>{if(!paint&&o.isMesh&&o.material&&/WallPaint/.test(o.material.name))paint=o.material;});
-  const endPlaster=paint?paint.clone():mat(0xe9e8e3),endTrim=mat(0x2f2f2c);
-  if(paint&&paint.map){endPlaster.map=paint.map.clone();endPlaster.map.wrapS=endPlaster.map.wrapT=THREE.RepeatWrapping;endPlaster.map.repeat.set(2.6,3);endPlaster.map.needsUpdate=true;}
+  const endPlaster=paint?paint.clone():mat(0xe9e8e3);endPlaster.clippingPlanes=null;
+  if(paint&&paint.map){endPlaster.map=paint.map.clone();endPlaster.map.wrapS=endPlaster.map.wrapT=THREE.RepeatWrapping;endPlaster.map.repeat.set(3,8);endPlaster.map.needsUpdate=true;}
+  const endTrim=mat(0x2f2f2c);
   const board=textTex(512,320,(c,w,h)=>{c.fillStyle='#b98a5e';c.fillRect(0,0,w,h);c.fillStyle='#8a6a4c';c.fillRect(0,0,w,14);c.fillRect(0,h-14,w,14);c.fillRect(0,0,14,h);c.fillRect(w-14,0,14,h);
     [['#cfaa65',40,40,130,95],['#ffffff',190,30,120,150],['#2b9c74',330,50,140,90],['#6a57d6',60,165,150,110],['#f2d36b',240,200,110,85],['#ffffff',370,170,100,120]].forEach(([col,x,y,bw,bh])=>{c.fillStyle=col;c.fillRect(x,y,bw,bh);c.fillStyle='#c9463b';c.beginPath();c.arc(x+bw/2,y+8,5,0,7);c.fill();});
     c.fillStyle='#092f49';c.font='700 26px Georgia, serif';c.textAlign='center';c.fillText('Hollis Creek',250,115);});
-  for(const [z,dir] of [[-10.0,1],[41.6,-1]]){
-    box(2.55,3.02,.2,endPlaster,60.175,1.51,z);
-    box(2.55,.12,.04,endTrim,60.175,.06,z+dir*.12);
+  for(const [zIn,dir] of [[-9.95,1],[41.55,-1]]){
+    // solid end of the building: from the window face (x 58.6) to the classroom side, floor to roof
+    const zc=zIn-dir*.2;
+    box(3.25,9.02,.4,endPlaster,60.2,4.31,zc);
+    if(dir>0)box(8.1,3.55,.4,endPlaster,65.85,1.575,zc);      // the model's block east of the corridor, cut at the same line
+    box(2.6,.12,.03,endTrim,60.2,.06,zIn+dir*.015);         // skirting
     const nb=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.94),new THREE.MeshStandardMaterial({map:board.tex,roughness:.9}));
-    nb.position.set(60.25,1.55,z+dir*.115);if(dir<0)nb.rotation.y=Math.PI;scene.add(nb);
+    nb.position.set(60.25,1.55,zIn+dir*.02);if(dir<0)nb.rotation.y=Math.PI;scene.add(nb);
   }
   buildSchoolGarden(pack);
   openClassroomWall(proto);
