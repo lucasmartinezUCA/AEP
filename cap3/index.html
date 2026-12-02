@@ -315,7 +315,7 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <button class="act" id="repDl" type="button">Download the report</button>
         <button class="act quiet" id="repCopy" type="button">Copy the text</button>
         <button class="act quiet" id="repBack" type="button">Back to the briefing</button>
-        <p class="small" id="repNote">Submit the downloaded file, or paste the copied text, where your course asks for this activity. Text written here is not saved if you close or reload the page.</p>
+        <p class="small" id="repNote">Submit the downloaded file, or paste the copied text, where your course asks for this activity. Your draft is saved automatically in this browser, on this device only. <span id="repSaved"></span></p>
       </section>
     <section class="casefile" aria-label="Case file">
         <h4>Case file</h4>
@@ -586,7 +586,18 @@ const REP=[{id:'rep1',min:120,max:200},{id:'rep2',min:100,max:180},{id:'rep3',mi
 function words(t){return (t.trim().match(/\S+/g)||[]).length;}
 function reportCounts(){REP.forEach((r,i)=>{const n=words($(r.id).value);const el=$('wc'+(i+1));
   el.className='wc'+(n&&(n<r.min||n>r.max)?' off':'');el.textContent=n+' words (aim for '+r.min+' to '+r.max+')';});}
-REP.forEach(r=>$(r.id).addEventListener('input',()=>{reportCounts();updateCase();}));
+/* the draft is kept in this browser (localStorage), so closing or reloading the page does not lose it */
+const DRAFT_KEY='hollis-creek-case01-report';let draftTimer=null;
+function saveDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify({room:$('repRoom').value,p1:$('rep1').value,p2:$('rep2').value,p3:$('rep3').value,t:Date.now()}));
+    $('repSaved').textContent='Draft saved.';}
+  catch(e){$('repSaved').textContent='This browser is not allowing the draft to be saved here: download or copy your text before leaving.';}},400);}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!d)return;
+  $('repRoom').value=d.room||'';$('rep1').value=d.p1||'';$('rep2').value=d.p2||'';$('rep3').value=d.p3||'';
+  $('repSaved').textContent='Your saved draft was restored.';}catch(e){}}
+REP.forEach(r=>$(r.id).addEventListener('input',()=>{reportCounts();updateCase();saveDraft();}));
+$('repRoom').addEventListener('change',saveDraft);
+loadDraft();
 function allDone(){return ROOMS.every(r=>!r.locked&&getRS(r.id).done);}
 function showReport(){
   if(!allDone())return;
