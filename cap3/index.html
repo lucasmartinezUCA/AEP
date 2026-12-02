@@ -1041,6 +1041,66 @@ function fixHallMaterials(hall){
   });
 }
 
+/* The long bank of exterior windows faces west (decreasing world X). */
+function buildSchoolGarden(){
+  // Batch repeated shapes so the whole garden adds only three draw calls.
+  const blocks=[], branches=[], leaves=[];
+  function part(batch,x,y,z,w,h,d,color,rotation=0){
+    batch.push({x,y,z,w,h,d,color,rotation});
+  }
+  function bench(x,z){
+    for(let i=0;i<4;i++)
+      part(blocks,x-.2+i*.13,.5,z,.11,.08,1.8,0xad7854);
+    for(const dz of [-.62,.62]){
+      part(blocks,x,.23,z+dz,.38,.46,.09,0x505c5a);
+      part(blocks,x-.25,.68,z+dz,.06,.56,.06,0x505c5a);
+    }
+    part(blocks,x-.25,.85,z,.08,.2,1.8,0xb38158);
+  }
+  function tree(x,z,h,i){
+    const greens=[0x63905f,0x769851,0x547e62,0x83a362];
+    part(branches,x,h*.28,z,h*.044,h*.56,h*.044,0x816951);
+    for(let j=0;j<4;j++){
+      const angle=i+j*2.4, spread=j===3?0:h*.14;
+      part(leaves,x+Math.cos(angle)*spread,h*(j===3?.83:.65),
+        z+Math.sin(angle)*spread,h*.26,h*.24,h*.23,greens[(i+j)%4],angle);
+    }
+    part(leaves,x,.012,z,h*.36,.016,h*.29,0x84996e,i);
+  }
+  part(blocks,35,-.19,16,252,.3,256,0x9daf81);
+  part(blocks,54,-.027,16,2.1,.04,112,0xdbcdb1);
+  for(const z of [-12,12,36]){
+    part(blocks,40,-.025,z,26,.045,1.65,0xdbcdb1);
+    bench(52.4,z+2);
+  }
+  for(let i=0;i<18;i++){
+    const z=-40+i*6.8;
+    tree(46+2*Math.sin(i*2.3),z,4.3+1.2*Math.cos(i*1.8),i);
+    tree(26+4*Math.cos(i),z+3,6.3+Math.sin(i*2),i+1);
+  }
+  // A low hedge borders the path and screens the unfinished edges of the imported wing.
+  for(let i=0;i<38;i++)
+    part(leaves,50+.18*Math.cos(i),.64,-38+i*2.9,1.05,.94,1.92,0x739163,i*.15);
+  for(let i=0;i<14;i++)
+    part(leaves,-8+5*Math.cos(i),-.9,-75+i*14,11+i%3,4+i%4,13,0x8fa993,i);
+  function batch(shapes,geometry){
+    const mesh=new THREE.InstancedMesh(geometry,mat(0xffffff),shapes.length);
+    const transform=new THREE.Object3D();
+    shapes.forEach((s,i)=>{
+      transform.position.set(s.x,s.y,s.z);
+      transform.rotation.y=s.rotation;
+      transform.scale.set(s.w,s.h,s.d);
+      transform.updateMatrix();
+      mesh.setMatrixAt(i,transform.matrix);
+      mesh.setColorAt(i,lin(s.color));
+    });
+    scene.add(mesh);
+  }
+  batch(blocks,new THREE.BoxGeometry(1,1,1));
+  batch(branches,new THREE.CylinderGeometry(.7,1,1,8));
+  batch(leaves,new THREE.IcosahedronGeometry(1,1));
+}
+
 async function buildScene(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
@@ -1056,6 +1116,7 @@ async function buildScene(){
   const loadPerson=n=>new Promise((res,rej)=>new THREE.GLTFLoader().load(MODEL_BASE+'people/'+n+'.glb',g=>{PEOPLE[n]=g;res();},undefined,rej));
   const [hall,proto]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
+  buildSchoolGarden();
   openClassroomWall(proto);
   const roomA=placeRoom(proto,ROOMS[0],0);placeRoom(proto,ROOMS[1],1);placeRoom(proto,ROOMS[2],2);
   setupDoors(hall);
