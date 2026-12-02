@@ -289,7 +289,8 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <p class="small scoreline" id="score"></p>
         <button class="act quiet" id="retryBtn" type="button">Try another move</button>
         <button class="act quiet" id="replay2Btn" type="button">Replay the answers</button>
-        <button class="act" id="leaveBtn" type="button">Back to the hallway</button>
+        <button class="act" id="leaveBtn" type="button">Go to the next room</button>
+        <button class="act quiet" id="hallBtn" type="button">Back to the hallway</button>
       </section>
 
       <!-- FINAL: report to the principal -->
@@ -322,7 +323,6 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <div class="room locked" id="roomB"><b>Room B</b><span id="roomBst">Grade 7, locked</span></div>
         <div class="room locked" id="roomC"><b>Room C</b><span id="roomCst">Adult program, locked</span></div>
         <div class="room locked" id="roomR"><b>Report</b><span id="roomRst">After the three rooms</span></div>
-        <button class="mbtn skip" type="button" id="skipBtn" title="Testing only: unlocks the next room and takes you to its door">Skip to next room (test)</button>
       </section>
     </aside>
     </div>
@@ -580,20 +580,7 @@ function release(){openMenu();}
 function freeMouse(){if(locked&&document.exitPointerLock)document.exitPointerLock();}
 /* after the next-day answers, open the menu on the outcome */
 function outcomeHeard(){if(st.phase==='next'&&st.pendingOutcome){st.pendingOutcome=false;setTimeout(release,1200);}}
-/* ---------- testing: skip to the next room ---------- */
-function skipRoom(){
-  if(!G.ok||!scene||st.mode==='moving')return;
-  const r=ROOMS.find(x=>x.locked);
-  if(!r){ROOMS.forEach(x=>{const R=x.id===CUR?st:RS[x.id];if(!R.done){R.done=true;R.skipped=!R.first;}});updateCase();showReport();return;}
-  const prev=ROOMS[ROOMS.indexOf(r)-1].id;
-  if(prev===CUR){if(!st.done){st.done=true;st.skipped=!st.first;}}
-  else if(!RS[prev].done){RS[prev].done=true;RS[prev].skipped=!RS[prev].first;}
-  unlockRoom(r);
-  if(st.mode==='room')leaveOnFoot();
-  setView([60.45,1.62,r.door-2.4],[61.5,1.45,r.door]);st.where=null;
-  updateCase();resume();
-}
-$('skipBtn').addEventListener('click',skipRoom);
+
 /* ---------- final report ---------- */
 const REP=[{id:'rep1',min:120,max:200},{id:'rep2',min:100,max:180},{id:'rep3',min:40,max:100}];
 function words(t){return (t.trim().match(/\S+/g)||[]).length;}
@@ -698,7 +685,8 @@ function renderDecide(){
 }
 $('teachBtn').addEventListener('click',()=>{
   resume();st.pendingOutcome=true;
-  if(!st.first)st.first={move:st.move,ev:st.ev};
+  if(!st.first){st.first={move:st.move,ev:st.ev};st.done=true;
+    const nx=ROOMS[ROOMS.findIndex(r=>r.id===CUR)+1];if(nx&&nx.locked)unlockRoom(nx);}
   renderOutcome();unlock(3);updateCase();
   dayTransition(()=>showPhase('next'));
 });
@@ -718,6 +706,7 @@ function renderOutcome(){
   if(ev.q===0&&mv.fit)evTxt+=' Your move was sound, but this source could not have told you so.';
   $('evFb').className='note '+(ev.q===2?'good':ev.q===1?'warn':'weak');
   $('evFb').innerHTML='<p>'+evTxt+'</p>';
+  const nx=nextAfter(CUR);$('leaveBtn').textContent=nx?'Go to Room '+nx.id:'Write your report to Principal Reyes';
   $('outItems').innerHTML=KIDS.map((k,i)=>'<p><strong>'+k.name+':</strong> “'+mv.out[i]+'”</p>').join('');
   renderScore();
 }
@@ -736,7 +725,12 @@ function renderScore(){
 $('retryBtn').addEventListener('click',()=>{st.move=null;st.ev=null;renderDecide();showPhase('today');setStep(2);});
 $('replay2Btn').addEventListener('click',()=>{resume();speakAll();});
 $('replayBtn').addEventListener('click',()=>{resume();speakAll();});
-$('leaveBtn').addEventListener('click',()=>{st.done=true;const nx=ROOMS[ROOMS.findIndex(r=>r.id===CUR)+1];if(nx&&nx.locked)unlockRoom(nx);updateCase();resume();exitRoom(true);});
+function nextAfter(id){return ROOMS[ROOMS.findIndex(r=>r.id===id)+1];}
+$('leaveBtn').addEventListener('click',()=>{
+  const nx=nextAfter(CUR);
+  if(nx){resume();exitRoom(true,()=>enterRoom(null,nx.id));}
+  else showReport();});
+$('hallBtn').addEventListener('click',()=>{resume();exitRoom(true);});
 
 function updateCase(){
   ROOMS.forEach(r=>{
@@ -757,7 +751,6 @@ function updateCase(){
   $('roomR').classList.toggle('locked',!done);$('roomR').classList.toggle('active',done);
   $('roomRst').textContent=!done?'After the three rooms':n===3?'Draft ready to submit':n?'Draft, '+n+' of 3 parts':'Open now';
   $('reportBtn').hidden=!done;
-  if(done){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms done';}
   const tgt=nextRoom();
   $('enterBtn').textContent=(getRS(tgt.id).done?'Return to Room ':'Enter Room ')+tgt.id;
   $('briefTask').textContent='Walk to the Room '+tgt.id+' door and go in, or use the button below.';
@@ -767,7 +760,6 @@ function nextRoom(){const open=ROOMS.filter(r=>!r.locked);return open.find(r=>!g
 function unlockRoom(r){
   r.locked=false;if(r.redraw)r.redraw();
   (doors[r.id]?doors[r.id].ps:[]).forEach(p=>{delete p.m.userData.locked;p.m.userData.door=r.id;});
-  if(!ROOMS.some(x=>x.locked))$('skipBtn').textContent='Finish all rooms (test)';
 }
 
 /* ---------- phases (today / next day) ---------- */
@@ -851,6 +843,16 @@ const ROOMS=[
   {id:'C',door:22.25,sign:['Room C','Adult program'],locked:true}];
 ROOMS.forEach(r=>r.pz=r.door+3.05);   // the cut in the classroom wall is centred at local x = -3.05
 const RA=ROOMS[0];
+/* classrooms the coach does not visit, and the storage rooms behind the remaining doors */
+const OTHER=[
+  {id:'D',door:-8.83,sign:['Room D','Grade 5, Mr. Park'],board:['Reading groups','Chapter 4: predict, then check'],
+   teacher:{model:'suit_male',skin:0xc68642,suit:0x2f5d50,hair:0x1d1a17},
+   cast:['casual_female','casual3_male','casual2_female','casual_male','casual3_female','casual2_male','casual_female','casual3_male','casual2_female']},
+  {id:'E',door:32.61,sign:['Room E','Grade 9, Ms. Silva'],board:['Biology: cells','Plant cell vs. animal cell'],
+   teacher:{model:'suit_female',skin:0xe0ac69,suit:0x6a4a3a,hair:0x3b2a1e},
+   cast:['casual3_female','casual2_male','casual_female','casual3_male','casual2_female','casual_male','casual3_female','casual2_male','casual_male']}];
+OTHER.forEach(r=>r.pz=r.door+3.05);
+const STORE=[-1.1,9.26,19.62,29.98,40.34];
 /* classroom-local (x along the board axis, z towards the corridor) to world */
 function L2W(r,x,y,z){return [RX-z,y,r.pz+x];}
 function lbox(r,x0,x1,z0,z1){return [RX-z1,RX-z0,r.pz+x0,r.pz+x1];}   // local box -> world [x0,x1,z0,z1]
@@ -866,7 +868,7 @@ let pickRoots=[];
    Students use the last frame of the pack's SitDown clip, baked into a single "Seated" pose;
    teachers loop the Idle clip. Sizes per room: children, teenagers, adults. */
 const PEOPLE={};const mixers=[];const talkers={};
-const AGE={A:{s:.5},B:{s:.58},C:{s:.66}};
+const AGE={A:{s:.5},B:{s:.58},C:{s:.66},D:{s:.54},E:{s:.62}};
 function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
 function dress(obj,o){
   obj.traverse(m=>{
@@ -891,11 +893,13 @@ function person(name,o,clipName){
   let head=null;obj.traverse(b=>{if(b.isBone&&b.name==='Head')head=b;});
   return {obj,mx,head};
 }
+const CROWD={};
+function crowd(r){if(!CROWD[r.id]){CROWD[r.id]=new THREE.Group();CROWD[r.id].userData.pz=r.pz;scene.add(CROWD[r.id]);}return CROWD[r.id];}
 function student(r,lx,lz,o){
   // seated on the model's chair (seat 0.46 m), facing the board (+x local = +z world)
   const w=L2W(r,lx,0,lz);
-  const g=new THREE.Group();g.position.set(w[0],0,w[2]);scene.add(g);
-  const sc=AGE[r.id].s,yoff=.48-.57*sc;
+  const g=new THREE.Group();g.position.set(w[0],0,w[2]);crowd(r).add(g);
+  const sc=AGE[r.id].s,yoff=.47-.39*sc;   // the bottom of the thighs rests on the seat (top at 0.465 m)
   const P=person(o.model,o,'Seated');
   P.obj.scale.setScalar(sc);P.obj.position.set(0,yoff,.42*sc);g.add(P.obj);
   // an invisible box for aiming and clicking at the student
@@ -918,11 +922,13 @@ function student(r,lx,lz,o){
 function teacher(r,o){
   const w=L2W(r,3.45,0,-1.9);
   const P=person(o.model,o,'Idle');
-  P.obj.scale.setScalar(.66);P.obj.position.set(w[0],0,w[2]);P.obj.rotation.y=Math.PI;scene.add(P.obj);
+  P.obj.scale.setScalar(.66);P.obj.position.set(w[0],0,w[2]);P.obj.rotation.y=Math.PI;crowd(r).add(P.obj);
   mixers.push(P.mx);
 }
 /* the student who is speaking nods a little */
+function cullCrowds(){if(!view.pos)return;for(const id in CROWD){const g=CROWD[id];g.visible=Math.abs(view.pos.z-g.userData.pz)<13;}}
 function animatePeople(dt,now){
+  cullCrowds();
   mixers.forEach(m=>m.update(dt));
   const T=talkers[CUR];if(!T)return;
   T.forEach((t,i)=>{if(!t)return;const on=st.mode==='room'&&i===speaking&&bal[i]&&bal[i].dataset.typing!=='1';
@@ -1000,7 +1006,7 @@ function placeRoom(proto,r,variant){
   cls.rotation.y=-Math.PI/2;cls.position.set(RX,0,r.pz);scene.add(cls);
   // jambs and head closing the gap between the corridor wall and the classroom wall
   const jm=mat(0xeef1f2);
-  box(.42,2.12,.06,jm,61.64,1.06,r.door-.73);box(.42,2.12,.06,jm,61.64,1.06,r.door+.73);box(.42,.06,1.52,jm,61.64,2.12,r.door);
+  box(.24,2.12,.05,jm,61.71,1.06,r.door-.735);box(.24,2.12,.05,jm,61.71,1.06,r.door+.735);box(.24,.05,1.52,jm,61.71,2.125,r.door);
   return cls;
 }
 
@@ -1094,6 +1100,23 @@ async function buildScene(){
       student(r,D.x,D.z,{model:m,skin:skins[q%7],shirt:shirts[(q*3+1)%8],hair:hairs[id==='C'?(q%2?5:q%5):q%5],mug:shirts[q%8],idx:-1});});
   });
   ANCH.A.forEach(a=>anchors.push(a));
+  /* two more classrooms behind the other classroom doors: only seen through the door glass */
+  OTHER.forEach((r,ri)=>{
+    placeRoom(proto,r,ri===0?1:0);signs(r);
+    const bd=textTex(1024,640,(c)=>chalkTitle(c,r.board[0],r.board[1]));const bw=L2W(r,3.71,1.93,.41);
+    const bm=new THREE.Mesh(new THREE.PlaneGeometry(2.72,1.7),new THREE.MeshBasicMaterial({map:bd.tex}));bm.position.set(bw[0],bw[1],bw[2]);bm.rotation.y=Math.PI;scene.add(bm);
+    teacher(r,r.teacher);
+    r.cast.forEach((m,k)=>{const D=DESKS[k];const q=k+ri*4;
+      student(r,D.x,D.z,{model:m,skin:skins[q%7],shirt:shirts[(q*3+2)%8],hair:hairs[q%5],idx:-1});});
+  });
+  /* the corridor doors between classrooms open onto storage rooms */
+  STORE.forEach(d=>{const z=d+.5;   // the storage room fills the gap between two classrooms
+    const sm=new THREE.Mesh(new THREE.BoxGeometry(1.9,2.6,2.4),new THREE.MeshStandardMaterial({color:0xd9d4c8,roughness:.9,side:THREE.BackSide}));
+    sm.position.set(62.55,1.3,z);scene.add(sm);
+    [0.45,1.05,1.65].forEach(y=>{box(.4,.03,1.8,mat(0x8a6a4c),63.25,y,z);
+      for(let k=0;k<4;k++)box(.3,.22,.28,mat([0xc9b48f,0x9fb4c6,0xd98c5f,0xb8c4a8][(k+Math.round(y*3))%4]),63.25,y+.125,z-.7+k*.45);});
+    box(.06,.3,.02,mat(0xe8e3d6),61.41,2.42,d);
+  });
   selRing=new THREE.Mesh(new THREE.RingGeometry(.42,.5,40),new THREE.MeshBasicMaterial({color:0xcfaa65,side:THREE.DoubleSide}));
   selRing.rotation.x=-Math.PI/2;selRing.position.y=.012;selRing.visible=false;scene.add(selRing);
 
@@ -1228,7 +1251,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='AltLeft'||e.code==='AltRight')e.preventDefault();});
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 
-function exitRoom(completed){
+function exitRoom(completed,then){
   clearTimeout(speakTimer);speaking=-1;spokeUpTo=-1;renderBalloons();$('caption').hidden=true;
   if(!G.ok){st.mode='hall';setStep(0);return;}
   st.mode='moving';$('hint').hidden=true;
@@ -1236,7 +1259,7 @@ function exitRoom(completed){
   const endP=CUR==='A'?HALL.pos:[60.5,1.62,d-1.8],endT=CUR==='A'?HALL.tgt:[60.9,1.45,d+8];
   flyTo([curPos(),[62.9,1.7,d+4.6],[62.35,1.66,d+1.8],[62.2,1.62,d],[60.6,1.62,d],[60.5,1.62,d-1.2],endP],
         [curTgt(),[62.4,1.5,d+1],[61,1.5,d],[58,1.5,d],[60.4,1.5,d-6],[60.7,1.45,d+4],endT],3600,()=>{
-          st.mode='hall';$('hint').hidden=false;updateHint();setStep(0);});
+          st.mode='hall';$('hint').hidden=false;updateHint();setStep(0);if(then)then();});
   if(tween)tween.exit=true;
 }
 $('enterBtn').addEventListener('click',()=>{if(st.mode==='hall'){resume();enterRoom(null,nextRoom().id);}else if(st.mode==='room')goStep(Math.max(1,st.maxStep));});
