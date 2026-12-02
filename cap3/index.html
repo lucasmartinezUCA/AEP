@@ -1060,7 +1060,7 @@ function buildSchoolGarden(pack){
   part(blocks,54,-.027,16,2.1,.04,112,0xdbcdb1);
   for(const z of [-12,12,36]){
     part(blocks,40,-.025,z,26,.045,1.65,0xdbcdb1);
-    bench(52.4,z+2);
+    bench(39,z+1.9);
   }
   function batch(shapes,geometry){
     const mesh=new THREE.InstancedMesh(geometry,mat(0xffffff),shapes.length);
@@ -1076,7 +1076,29 @@ function buildSchoolGarden(pack){
     scene.add(mesh);
   }
   batch(blocks,new THREE.BoxGeometry(1,1,1));
+  buildGardenHills();
   if(pack)plantGarden(pack);
+}
+
+/* A continuous ridge hides the terrain edge, including diagonal views along the windows. */
+function buildGardenHills(){
+  const positions=[],indices=[];
+  const segments=112;
+  for(let i=0;i<segments;i++){
+    const angle=2*Math.PI*i/segments;
+    const ridge=12+2.7*Math.sin(5*angle+.4)+1.8*Math.cos(9*angle)+Math.sin(13*angle);
+    const bend=3*Math.sin(4*angle)+2*Math.cos(7*angle);
+    for(const [radius,height] of [[71,-.2],[81,ridge*.38],[93,ridge],[105,ridge*.64],[115,-.2]]){
+      positions.push(43+(radius+bend)*Math.cos(angle),height,16+(radius+bend)*Math.sin(angle));
+    }
+    const start=i*5,next=((i+1)%segments)*5;
+    for(let j=0;j<4;j++)indices.push(start+j,next+j,start+j+1,next+j,next+j+1,start+j+1);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  scene.add(new THREE.Mesh(geometry,mat(lin(0x829972))));
 }
 
 function plantGarden(pack){
@@ -1144,6 +1166,12 @@ async function buildScene(){
   const vegetation=loadGLB(MODEL_BASE+'simple_low_poly_trees_and_bushes.glb').catch(error=>{console.warn('Garden vegetation could not load.',error);return null;});
   const [hall,proto,pack]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),vegetation,...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
+  // Close both ends beyond the walking limits, overlapping the jambs and ceiling.
+  const endPlaster=mat(0xd9d6cf),endTrim=mat(0x44433f);
+  for(const z of [-10.04,41.6]){
+    box(2.84,3.10,.18,endPlaster,60.16,1.50,z);
+    box(2.84,.12,.21,endTrim,60.16,.06,z);
+  }
   buildSchoolGarden(pack);
   openClassroomWall(proto);
   const roomA=placeRoom(proto,ROOMS[0],0);placeRoom(proto,ROOMS[1],1);placeRoom(proto,ROOMS[2],2);
