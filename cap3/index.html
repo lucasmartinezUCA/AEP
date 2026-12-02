@@ -1102,12 +1102,15 @@ function buildGardenHills(){
 }
 
 function plantGarden(pack){
-  // Stylized Nature MegaKit (Quaternius, CC0)
-  const trees=['CommonTree_1','CommonTree_2','CommonTree_3','CommonTree_4','CommonTree_5'];
-  const pines=['Pine_1','Pine_2','Pine_3'];
-  const shrubs=['Bush_Common','Bush_Common_Flowers','Bush_Common','Plant_7_Big'];
+  const trees=['tree020','tree017','tree014','tree010','tree015'];
+  const shrubs=['bush005','bush001','bush007','bush008'];
   const planting=new Map();
   function plant(name,x,z,height,angle){
+    // the building runs from z -12.9 to 46.6 and its two end façades reach west to x 48.4:
+    // nothing may grow through them (the crown is roughly 40% of the height on each side)
+    const r=height*.4+.3;
+    if(x+r>48.2&&(Math.abs(z+12.75)<r+.4||Math.abs(z-46.45)<r+.4))return;
+    if(x+r>58.6&&z>-12.9-r&&z<46.6+r)return;
     if(!planting.has(name))planting.set(name,[]);
     planting.get(name).push({x,z,height,angle});
   }
@@ -1122,36 +1125,27 @@ function plantGarden(pack){
       plant(shrubs[i%4],50+.18*Math.cos(i),z,1.25+.15*Math.sin(i),i*1.7);
   }
   for(let i=0;i<28;i++)
-    plant(pines[i%3],-8+5*Math.cos(i),-75+i*7,7+i%4,i*1.4);
-  // ground cover: grass tufts and flowers along the hedge, a few rocks
-  for(let i=0;i<70;i++){const z=-38+i*1.62;
-    plant(i%4===0?(i%8===0?'Flower_3_Group':'Flower_4_Group'):'Grass_Common_Tall',51.6+.5*Math.sin(i*1.9),z+.4*Math.cos(i),i%4===0?.7:.4+.12*Math.sin(i*3.1),i*2.1);}
-  for(let i=0;i<40;i++)plant('Grass_Common_Tall',30+20*((i*37)%100)/100,-36+i*2.7,.4,i*1.3);
-  for(let i=0;i<8;i++)plant(i%2?'Rock_Medium_1':'Rock_Medium_2',44+3*Math.cos(i*2.2),-30+i*11,.5+.25*(i%3),i*.9);
+    plant(trees[(i+3)%5],-8+5*Math.cos(i),-75+i*7,7+i%4,i*1.4);
 
   // Each specimen has its own orientation and offset in the original display grid.
   pack.updateMatrixWorld(true);
   for(const [name,locations] of planting){
     const specimen=pack.getObjectByName(name);
     const bounds=new THREE.Box3();
-    if(!specimen){console.warn('Missing plant model',name);continue;}
-    const meshes=[];specimen.traverse(o=>{if(o.isMesh)meshes.push(o);});
-    const parts=meshes.map(mesh=>{
+    const parts=specimen.children.map(mesh=>{
       const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
       geometry.computeBoundingBox();
       bounds.union(geometry.boundingBox);
       return {geometry,material:mesh.material};
     });
     const center=bounds.getCenter(new THREE.Vector3());
-    // 'height' is the plant's overall size: flat, wide plants (flower groups) are measured by their widest side
-    const dim=bounds.getSize(new THREE.Vector3()),size=Math.max(dim.y,dim.x,dim.z);
     for(const {geometry,material} of parts){
       geometry.translate(-center.x,-bounds.min.y,-center.z);
       const batch=new THREE.InstancedMesh(geometry,material,locations.length);
       const transform=new THREE.Object3D();
       locations.forEach(({x,z,height,angle},i)=>{
         transform.position.set(x,-.04,z);
-        transform.scale.setScalar(height/size);
+        transform.scale.setScalar(height/(bounds.max.y-bounds.min.y));
         transform.rotation.y=angle;
         transform.updateMatrix();
         batch.setMatrixAt(i,transform.matrix);
@@ -1174,18 +1168,23 @@ async function buildScene(){
 
   const PNAMES=['casual_female','casual_male','casual2_female','casual2_male','casual3_female','casual3_male','chef_female','worker_male','suit_female','suit_male','casual_bald','oldclassy_female','oldclassy_male'];
   const loadPerson=n=>new Promise((res,rej)=>new THREE.GLTFLoader().load(MODEL_BASE+'people/'+n+'.glb',g=>{PEOPLE[n]=g;res();},undefined,rej));
-  const vegetation=loadGLB(MODEL_BASE+'nature.glb').catch(error=>{console.warn('Garden vegetation could not load.',error);return null;});
+  const vegetation=loadGLB(MODEL_BASE+'simple_low_poly_trees_and_bushes.glb').catch(error=>{console.warn('Garden vegetation could not load.',error);return null;});
   const [hall,proto,pack]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),vegetation,...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
-  /* The far end of the corridor (z < -12.9) is open in the model. Instead of a wall, a bright backdrop fills
-     the opening, as the corridor looked before the garden existed: it reads as the corridor carrying on into
-     daylight, and hides the garden behind it. The other end is already closed by the model. */
-  {const T=textTex(64,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f4f9fb');g.addColorStop(.6,'#e3eef3');g.addColorStop(1,'#d3e1e7');c.fillStyle=g;c.fillRect(0,0,w,h);});
-   const end=new THREE.Mesh(new THREE.PlaneGeometry(2.6,3.8),new THREE.MeshBasicMaterial({map:T.tex,fog:false}));
-   end.position.set(60.45,1.7,-12.75);scene.add(end);
-   // the end bay also opens sideways towards the garden: a second backdrop closes that side (seen only from inside)
-   const side=new THREE.Mesh(new THREE.PlaneGeometry(2.2,3.8),new THREE.MeshBasicMaterial({map:T.tex,fog:false}));
-   side.position.set(59.2,1.7,-11.75);side.rotation.y=Math.PI/2;scene.add(side);}
+  /* Close both ends of the corridor with a wall between the last pair of pillars (x 58.9 to 61.45, floor to
+     ceiling), in the corridor's own paint, so nothing outside the building can be seen down the corridor. */
+  let paint=null;hall.traverse(o=>{if(!paint&&o.isMesh&&o.material&&/WallPaint/.test(o.material.name))paint=o.material;});
+  const endPlaster=paint?paint.clone():mat(0xe9e8e3),endTrim=mat(0x2f2f2c);
+  if(paint&&paint.map){endPlaster.map=paint.map.clone();endPlaster.map.wrapS=endPlaster.map.wrapT=THREE.RepeatWrapping;endPlaster.map.repeat.set(2.6,3);endPlaster.map.needsUpdate=true;}
+  const board=textTex(512,320,(c,w,h)=>{c.fillStyle='#b98a5e';c.fillRect(0,0,w,h);c.fillStyle='#8a6a4c';c.fillRect(0,0,w,14);c.fillRect(0,h-14,w,14);c.fillRect(0,0,14,h);c.fillRect(w-14,0,14,h);
+    [['#cfaa65',40,40,130,95],['#ffffff',190,30,120,150],['#2b9c74',330,50,140,90],['#6a57d6',60,165,150,110],['#f2d36b',240,200,110,85],['#ffffff',370,170,100,120]].forEach(([col,x,y,bw,bh])=>{c.fillStyle=col;c.fillRect(x,y,bw,bh);c.fillStyle='#c9463b';c.beginPath();c.arc(x+bw/2,y+8,5,0,7);c.fill();});
+    c.fillStyle='#092f49';c.font='700 26px Georgia, serif';c.textAlign='center';c.fillText('Hollis Creek',250,115);});
+  for(const [z,dir] of [[-10.0,1],[41.6,-1]]){
+    box(2.55,3.02,.2,endPlaster,60.175,1.51,z);
+    box(2.55,.12,.04,endTrim,60.175,.06,z+dir*.12);
+    const nb=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.94),new THREE.MeshStandardMaterial({map:board.tex,roughness:.9}));
+    nb.position.set(60.25,1.55,z+dir*.115);if(dir<0)nb.rotation.y=Math.PI;scene.add(nb);
+  }
   buildSchoolGarden(pack);
   openClassroomWall(proto);
   const roomA=placeRoom(proto,ROOMS[0],0);placeRoom(proto,ROOMS[1],1);placeRoom(proto,ROOMS[2],2);
