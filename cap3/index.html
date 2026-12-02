@@ -95,6 +95,8 @@ html,body{margin:0;padding:0;background:transparent;color:var(--text);font-famil
 .act.resume{width:auto;margin:0;padding:8px 16px;font-size:.8rem}
 .mtools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .mbtn{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:7px 13px;cursor:pointer}
+.mbtn.skip{align-self:center;white-space:nowrap;border-style:dashed;color:var(--label)}
+.mbtn:disabled{opacity:.5;cursor:default}
 .mbtn:hover{border-color:var(--primary);background:var(--tile)}
 .panel .casefile{margin-top:8px}
 .steps{display:flex;gap:4px;background:var(--tile);padding:4px;border-radius:10px;flex:none}
@@ -284,8 +286,9 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
     <section class="casefile" aria-label="Case file">
         <h4>Case file</h4>
         <div class="room active" id="roomA"><b>Room A</b><span id="roomAst">Grade 3, in progress</span></div>
-        <div class="room locked" id="roomB"><b>Room B</b><span>Grade 7, locked</span></div>
-        <div class="room locked" id="roomC"><b>Room C</b><span>Adult program, locked</span></div>
+        <div class="room locked" id="roomB"><b>Room B</b><span id="roomBst">Grade 7, locked</span></div>
+        <div class="room locked" id="roomC"><b>Room C</b><span id="roomCst">Adult program, locked</span></div>
+        <button class="mbtn skip" type="button" id="skipBtn" title="Testing only: unlocks the next room and takes you to its door">Skip to next room (test)</button>
       </section>
     </aside>
     </div>
@@ -386,6 +389,21 @@ function release(){openMenu();}
 function freeMouse(){if(locked&&document.exitPointerLock)document.exitPointerLock();}
 /* after the next-day answers, open the menu on the outcome */
 function outcomeHeard(){if(st.phase==='next'&&st.pendingOutcome){st.pendingOutcome=false;setTimeout(release,1200);}}
+/* ---------- testing: skip to the next room ---------- */
+function skipRoom(){
+  if(!G.ok||!scene||st.mode==='moving')return;
+  if(!st.done){st.done=true;st.skipped=!st.first;updateCase();}
+  const r=ROOMS.find(x=>x.locked);if(!r)return;
+  r.locked=false;if(r.redraw)r.redraw();
+  (doors[r.id]?doors[r.id].ps:[]).forEach(p=>delete p.m.userData.locked);
+  const el=$('room'+r.id);el.classList.remove('locked');el.classList.add('active');
+  $('room'+r.id+'st').textContent=(r.id==='B'?'Grade 7':'Adult program')+', open (task not built yet)';
+  if(!ROOMS.some(x=>x.locked)){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms open';}
+  if(st.mode==='room')leaveOnFoot();
+  setView([60.45,1.62,r.door-2.4],[61.5,1.45,r.door]);st.where=null;
+  resume();
+}
+$('skipBtn').addEventListener('click',skipRoom);
 $('resumeBtn').addEventListener('click',resume);
 $('menuBtn').addEventListener('click',openMenu);
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))resume();});
@@ -498,7 +516,8 @@ $('leaveBtn').addEventListener('click',()=>{st.done=true;updateCase();resume();e
 function updateCase(){
   const n=st.cls.filter(c=>c!==null).length;
   const el=$('roomAst');
-  if(st.done){const s=scoreOf();el.textContent='Grade 3, complete: '+s.t+' / 9';$('roomA').classList.add('done');$('roomA').classList.remove('active');
+  if(st.done&&st.skipped){el.textContent='Grade 3, skipped (test)';$('roomA').classList.add('done');$('roomA').classList.remove('active');$('enterBtn').textContent='Return to Room A';}
+  else if(st.done){const s=scoreOf();el.textContent='Grade 3, complete: '+s.t+' / 9';$('roomA').classList.add('done');$('roomA').classList.remove('active');
     $('briefA').querySelector('em')||$('briefA').insertAdjacentHTML('beforeend','<em>Complete: '+s.t+' of 9 points. In the full lab, Room B opens now; it is not built in this prototype.</em>');
     $('enterBtn').textContent='Return to Room A';}
   else if(st.first)el.textContent='Grade 3, plan taught';
@@ -631,7 +650,7 @@ function signs(r){
     c.fillStyle='#fff';c.textAlign='center';c.font='700 60px "DM Sans", Arial, sans-serif';c.fillText(r.sign[0],w/2,h*.48);
     c.font='500 32px "DM Sans", Arial, sans-serif';c.fillStyle='#d9e6ea';c.fillText(r.sign[1],w/2,h*.78);
     if(r.locked){c.font='600 24px "DM Sans", Arial, sans-serif';c.fillStyle='#cfaa65';c.fillText('Locked',w/2,h*.95);}};
-  const {tex}=textTex(512,220,draw);
+  const T=textTex(512,220,draw);const tex=T.tex;r.redraw=()=>{draw(T.ctx,512,220);tex.needsUpdate=true;};
   // a plate that sticks out from the wall, readable from down the corridor
   const p=new THREE.Mesh(new THREE.PlaneGeometry(.62,.27),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
   p.position.set(61.1,2.42,r.door-.95);p.rotation.y=Math.PI;scene.add(p);
@@ -715,7 +734,7 @@ function setupDoors(hall){
       const l0=p.m.position.clone();
       const l1=par.worldToLocal(w0.clone().add(new THREE.Vector3(0,0,.71*dir)));
       const w1=par.worldToLocal(w0.clone());const delta=l1.sub(w1);
-      if(!r.locked)p.m.userData.door=true;else p.m.userData.locked=r.id;
+      if(r.id==='A')p.m.userData.door=true;else if(r.locked)p.m.userData.locked=r.id;
       return {m:p.m,l0,delta};
     });
     doors[r.id]={ps,open:0};
@@ -773,11 +792,14 @@ async function buildScene(){
   selRing=new THREE.Mesh(new THREE.RingGeometry(.42,.5,40),new THREE.MeshBasicMaterial({color:0xcfaa65,side:THREE.DoubleSide}));
   selRing.rotation.x=-Math.PI/2;selRing.position.y=.012;selRing.visible=false;scene.add(selRing);
 
-  // obstacles inside Room A (classroom-local boxes)
-  DESKS.forEach(D=>OBST.push(lbox(RA,D.ux-.05,D.ux+1.1,D.z-.5,D.z+.5)));
-  OBST.push(lbox(RA,1.8,3.3,-2.8,-1.05),lbox(RA,-1.75,1.6,3.5,4.1),lbox(RA,3.25,3.7,-2.2,-1.6));
-  // the standing board crosses the front corner diagonally: block only along its line, so the front of the room stays reachable
-  const s0=L2W(RA,1.62,0,3.55),s1=L2W(RA,3.7,0,2.35);OSEG.push([s0[0],s0[2],s1[0],s1[2],.14]);
+  // obstacles inside every classroom (classroom-local boxes)
+  ROOMS.forEach((r,ri)=>{
+    DESKS.forEach(D=>OBST.push(lbox(r,D.ux-.05,D.ux+1.1,D.z-.5,D.z+.5)));
+    OBST.push(lbox(r,1.8,3.3,-2.8,-1.05),lbox(r,3.25,3.7,-2.2,-1.6));
+    if(ri!==2)OBST.push(lbox(r,-1.75,1.6,3.5,4.1));          // Room C has no bookcase
+    // the standing board crosses the front corner diagonally: block only along its line, so the front of the room stays reachable
+    const s0=L2W(r,1.62,0,3.55),s1=L2W(r,3.7,0,2.35);OSEG.push([s0[0],s0[2],s1[0],s1[2],.14]);
+  });
 }
 function setBoard(phase){
   if(!boardCtx)return;const c=boardCtx,w=1024,h=640;
@@ -850,12 +872,13 @@ function curTgt(){const y=view.yaw+view.dy,p=view.pitch+view.dp;return [view.pos
 
 /* ---------- walking with W A S D ---------- */
 const keys={};const EYE=1.62,RAD=.25;let lockMsg=0;
-function doorOpen(){return doors.A&&doors.A.open>.8;}
+function doorOpen(id){const d=doors[id||'A'];return d&&d.open>.8;}
 function free(x,z){
   const inHall=x>59.85&&x<61.15&&z>-9.3&&z<40.5;
-  const rb=lbox(RA,-3.6,3.45,-2.7,3.35);
-  const inRoom=x>rb[0]&&x<rb[1]&&z>rb[2]&&z<rb[3];
-  const inDoor=x>=61.1&&x<=62.5&&z>RA.door-.45&&z<RA.door+.45&&doorOpen();
+  let inRoom=false,inDoor=false;
+  ROOMS.forEach(r=>{if(r.locked)return;const rb=lbox(r,-3.6,3.45,-2.7,3.35);
+    if(x>rb[0]&&x<rb[1]&&z>rb[2]&&z<rb[3])inRoom=true;
+    if(x>=61.1&&x<=62.5&&z>r.door-.45&&z<r.door+.45&&doorOpen(r.id))inDoor=true;});
   if(!(inHall||inRoom||inDoor))return false;
   for(const o of OBST)if(x>o[0]-RAD&&x<o[1]+RAD&&z>o[2]-RAD&&z<o[3]+RAD)return false;
   for(const g of OSEG){const dx=g[2]-g[0],dz=g[3]-g[1];const t=Math.max(0,Math.min(1,((x-g[0])*dx+(z-g[1])*dz)/(dx*dx+dz*dz)));
@@ -875,13 +898,17 @@ function walk(dt){
   if(free(P.x,P.z+dz))P.z+=dz;
   P.y+=(EYE-P.y)*Math.min(1,dt*4);
   // ease into the doorway so a slightly off-centre approach still goes through
-  if(doorOpen()&&Math.abs(P.z-RA.door)<1.0&&P.x>60.6&&P.x<62.6){const nz=P.z+(RA.door-P.z)*Math.min(1,dt*3);if(free(P.x,nz))P.z=nz;}
+  ROOMS.forEach(r=>{if(!r.locked&&doorOpen(r.id)&&Math.abs(P.z-r.door)<1.0&&P.x>60.6&&P.x<62.6){const nz=P.z+(r.door-P.z)*Math.min(1,dt*3);if(free(P.x,nz))P.z=nz;}});
   // locked doors
   const lk=ROOMS.find(r=>r.locked&&Math.abs(P.z-r.door)<.8&&P.x>60.85);
   if(st.mode==='hall'&&lk&&performance.now()-lockMsg>2500){lockMsg=performance.now();$('hint').textContent=lk.sign[0]+' is locked. It opens after the room before it.';}
   // crossing the doorway changes where you are
-  if(st.mode==='hall'&&P.x>61.75)arrive();
+  const here=P.x>61.75?(ROOMS.find(r=>Math.abs(P.z-r.pz)<4)||{}).id:null;
+  if(st.mode==='hall'&&here==='A')arrive();
   else if(st.mode==='room'&&P.x<61.5)leaveOnFoot();
+  if(here!==st.where){st.where=here;
+    if(here==='B'||here==='C'){$('hint').textContent='Room '+here+': the task for this room is not built yet. Only the room itself can be checked.';}
+    else if(st.mode==='hall')updateHint();}
 }
 function typing(e){const t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
 document.addEventListener('keydown',e=>{
@@ -1010,8 +1037,8 @@ function resize(){
 }
 let lastT=0;
 function updateDoors(dt){
-  if(!doors.A)return;const near=Math.hypot(view.pos.x-61.45,view.pos.z-RA.door);
-  const want=near<2.6?1:0;const d=doors.A;if(Math.abs(want-d.open)>.001)setDoor('A',d.open+(want-d.open)*Math.min(1,dt*6));
+  ROOMS.forEach(r=>{const d=doors[r.id];if(!d||r.locked)return;const near=Math.hypot(view.pos.x-61.45,view.pos.z-r.door);
+    const want=near<2.6?1:0;if(Math.abs(want-d.open)>.001)setDoor(r.id,d.open+(want-d.open)*Math.min(1,dt*6));});
 }
 function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;walk(dt);stepTween(now);updateDoors(dt);hotTarget(now);applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
 
