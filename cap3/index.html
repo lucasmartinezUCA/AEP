@@ -95,6 +95,11 @@ html,body{margin:0;padding:0;background:transparent;color:var(--text);font-famil
 .act.resume{width:auto;margin:0;padding:8px 16px;font-size:.8rem}
 .mtools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .mbtn{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:7px 13px;cursor:pointer}
+.sel{display:block;width:100%;font:inherit;font-size:.86rem;color:var(--title);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;margin:0 0 8px;background:#fff}
+.rep{display:block;width:100%;font:inherit;font-size:.86rem;line-height:1.5;color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;margin:0 0 4px;resize:vertical}
+.rep:focus,.sel:focus{outline:2px solid var(--primary);outline-offset:1px}
+.rub td{vertical-align:top}
+.wc{font-weight:700;color:var(--label)}.wc.off{color:var(--bad)}
 .mbtn.skip{align-self:center;white-space:nowrap;border-style:dashed;color:var(--label)}
 .mbtn:disabled{opacity:.5;cursor:default}
 .mbtn:hover{border-color:var(--primary);background:var(--tile)}
@@ -230,12 +235,13 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
       <!-- STEP 1: briefing -->
       <section class="step" id="step0" role="tabpanel" aria-labelledby="tab0">
         <h3>Your first week at Hollis Creek</h3>
-        <p>Three teachers have asked the new coach for help with tasks that are not working. Each room holds a different group of learners, and each one will open as you finish the room before it.</p>
+        <p>Three teachers have asked the new coach for help with tasks that are not working. Each room holds a different group of learners, and each one will open as you finish the room before it. When all three are done, you write a short report to Principal Reyes.</p>
         <ul class="rooms">
           <li class="open" id="briefA"><b>Room A: Grade 3, Ms. Hart</b><span>The class is moving from measuring with paper clips to measuring with rulers, and the answers are all over the place.</span></li>
           <li id="briefB"><b>Room B: Grade 7, Mr. Novak</b><span>Half the class cannot get started on a proportion task.</span><em>Opens after Room A</em></li>
           <li id="briefC"><b>Room C: Evening adult program, Ms. Adeyemi</b><span>“They just can’t do this kind of reasoning.”</span><em>Opens after Room B</em></li>
         </ul>
+        <button class="act" id="reportBtn" type="button" hidden>Write your report to Principal Reyes</button>
         <p class="task" id="briefTask">Walk to the Room A door and go in, or use the button below.</p>
         <button class="act" id="enterBtn" type="button">Enter Room A</button>
       </section>
@@ -283,11 +289,44 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <button class="act quiet" id="replay2Btn" type="button">Replay the answers</button>
         <button class="act" id="leaveBtn" type="button">Back to the hallway</button>
       </section>
+
+      <!-- FINAL: report to the principal -->
+      <section class="step" id="stepR" hidden>
+        <h3>Your report to Principal Reyes</h3>
+        <p>Principal Reyes asked the new coach for a short report on the three rooms. Write it in your own words. It is not scored automatically: your instructor assesses it with the rubric below.</p>
+        <h5>1. One room, one decision</h5>
+        <p class="small">Choose one room. Describe the reasoning you observed in the students’ answers, the move you recommended and why it fits that reasoning. Name the source that supports it and say why it is stronger than the others on the board. <span id="wc1"></span></p>
+        <label class="sr" for="repRoom">Room</label>
+        <select id="repRoom" class="sel"><option value="">Choose a room…</option><option value="A">Room A: Grade 3, Ms. Hart</option><option value="B">Room B: Grade 7, Mr. Novak</option><option value="C">Room C: Adult program, Ms. Adeyemi</option></select>
+        <textarea id="rep1" class="rep" rows="7" aria-label="Part 1"></textarea>
+        <h5>2. What changed in Piaget’s theory, and what stayed</h5>
+        <p class="small">In Room C, adults failed a task that, in another form, they could solve. Explain what the methodological critiques and the neo-Piagetian models changed in Piaget’s account, and what they kept from it. <span id="wc2"></span></p>
+        <textarea id="rep2" class="rep" rows="6" aria-label="Part 2"></textarea>
+        <h5>3. One recommendation for the school</h5>
+        <p class="small">Write one recommendation for Hollis Creek teachers on using Piaget’s periods without turning them into labels for students. <span id="wc3"></span></p>
+        <textarea id="rep3" class="rep" rows="4" aria-label="Part 3"></textarea>
+        <details class="note"><summary><strong>Rubric used by your instructor (9 points)</strong></summary>
+          <table class="score rub">
+            <tr><td><b>Diagnosis and justification</b> (part 1)</td><td>1 · 2 · 3</td></tr>
+            <tr><td colspan="2" class="small"><b>3:</b> uses the students’ own answers as evidence of their reasoning, links the move to that reasoning (accessible conflict, concrete support, cognitive load or task demands) and explains why the chosen source is stronger. <b>2:</b> the move is justified, but the link to the students’ answers or the evaluation of the source is thin. <b>1:</b> describes the move without justifying it from the students’ reasoning or the evidence.</td></tr>
+            <tr><td><b>Theory and its revision</b> (part 2)</td><td>1 · 2 · 3</td></tr>
+            <tr><td colspan="2" class="small"><b>3:</b> explains task demands and the method critique, the neo-Piagetian account of capacity and load, and states what was kept (knowledge actively constructed, qualitative changes in the form of reasoning, an ordered sequence). <b>2:</b> explains the revisions but says little about what was kept. <b>1:</b> treats the critiques as having discarded Piaget, or does not explain them.</td></tr>
+            <tr><td><b>Recommendation</b> (part 3)</td><td>1 · 2 · 3</td></tr>
+            <tr><td colspan="2" class="small"><b>3:</b> a concrete practice that treats ages as approximate, checks the reasoning a task requires and adjusts the task instead of labelling learners, for children and adults alike. <b>2:</b> sensible but general. <b>1:</b> uses stages or ages as fixed categories for students.</td></tr>
+          </table>
+        </details>
+        <div class="note warn" id="repWarn" hidden></div>
+        <button class="act" id="repDl" type="button">Download the report</button>
+        <button class="act quiet" id="repCopy" type="button">Copy the text</button>
+        <button class="act quiet" id="repBack" type="button">Back to the briefing</button>
+        <p class="small" id="repNote">Submit the downloaded file, or paste the copied text, where your course asks for this activity. Text written here is not saved if you close or reload the page.</p>
+      </section>
     <section class="casefile" aria-label="Case file">
         <h4>Case file</h4>
         <div class="room active" id="roomA"><b>Room A</b><span id="roomAst">Grade 3, in progress</span></div>
         <div class="room locked" id="roomB"><b>Room B</b><span id="roomBst">Grade 7, locked</span></div>
         <div class="room locked" id="roomC"><b>Room C</b><span id="roomCst">Adult program, locked</span></div>
+        <div class="room locked" id="roomR"><b>Report</b><span id="roomRst">After the three rooms</span></div>
         <button class="mbtn skip" type="button" id="skipBtn" title="Testing only: unlocks the next room and takes you to its door">Skip to next room (test)</button>
       </section>
     </aside>
@@ -454,7 +493,7 @@ const CASES={
      out:['Divide both sides… by what? I still can’t see it.','I think I copied the steps right. a is… 60?','15. If b is halved, a is halved too.','I tried the steps. Still not a math person.']},
     {id:'context',t:'Start from the bakery: let the group scale a real batch, write their own steps, then translate those steps into x and y with the same numbers.',fit:true,ok:8,
      fb:'Changing the task revealed reasoning the symbols had hidden. Starting where the adults already reason and then mapping it to notation removed the task demands without lowering the goal, and the reasoning carried over to a new equation.',
-     out:['It’s a batch again: 4 of a for every 6 of b. b is 10, so a is 15.','3x is three times x. Now I get it. a is 15.','15, and if b is halved, a is halved.','Huh. 15. That’s just a recipe.']},
+     out:['It’s a batch again: 3 of a for every 2 of b. b is 10, so a is 15.','3x is three times x. Now I get it. a is 15.','15, and if b is halved, a is halved.','Huh. 15. That’s just a recipe.']},
     {id:'far',t:'Give a harder, multi-step word problem so the struggle produces disequilibrium.',fit:false,ok:1,
      fb:'The conflict was out of reach. Adding steps to a task already blocked by its notation produced frustration, not reorganization.',
      out:['I stopped after the second step.','More words, more letters. I didn’t finish.','15.','This proves it. Not for me.']},
@@ -488,6 +527,9 @@ function chalkTitle(c,t1,t2){
   c.fillStyle='#f2d98a';c.font='500 44px "DM Sans", Arial, sans-serif';c.fillText(t2,50,170);
 }
 CASES.A.types=TYPES_A;CASES.A.kids=KIDS_A;CASES.A.ask=ASK_A;CASES.A.ask2=ASK2_A;CASES.A.moves=MOVES_A;CASES.A.evid=EVID_A;
+/* the order of the moves and of the sources changes on every visit, so the right answer has no fixed position */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+['A','B','C'].forEach(id=>{shuffle(CASES[id].moves);shuffle(CASES[id].evid);});
 let CUR='A',TYPES=TYPES_A,KIDS=KIDS_A,ASK=ASK_A,ASK2=ASK2_A,MOVES=MOVES_A,EVID=EVID_A;
 
 /* ---------- state ---------- */
@@ -524,6 +566,7 @@ function setStep(i){
   st.step=i;
   tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.setAttribute('aria-disabled',k>st.maxStep);t.classList.toggle('done',k<st.maxStep);});
   steps.forEach((s,k)=>{s.hidden=k!==i;if(k===i)s.scrollTop=0;});
+  $('stepR').hidden=true;document.querySelector('.steps').hidden=false;
 }
 function unlock(i){st.maxStep=Math.max(st.maxStep,i);setStep(i);}
 tabs.forEach((t,k)=>t.addEventListener('click',()=>{if(k<=st.maxStep&&st.mode!=='moving')goStep(k);}));
@@ -546,7 +589,8 @@ function outcomeHeard(){if(st.phase==='next'&&st.pendingOutcome){st.pendingOutco
 /* ---------- testing: skip to the next room ---------- */
 function skipRoom(){
   if(!G.ok||!scene||st.mode==='moving')return;
-  const r=ROOMS.find(x=>x.locked);if(!r)return;
+  const r=ROOMS.find(x=>x.locked);
+  if(!r){ROOMS.forEach(x=>{const R=x.id===CUR?st:RS[x.id];if(!R.done){R.done=true;R.skipped=!R.first;}});updateCase();showReport();return;}
   const prev=ROOMS[ROOMS.indexOf(r)-1].id;
   if(prev===CUR){if(!st.done){st.done=true;st.skipped=!st.first;}}
   else if(!RS[prev].done){RS[prev].done=true;RS[prev].skipped=!RS[prev].first;}
@@ -556,6 +600,40 @@ function skipRoom(){
   updateCase();resume();
 }
 $('skipBtn').addEventListener('click',skipRoom);
+/* ---------- final report ---------- */
+const REP=[{id:'rep1',min:120,max:200},{id:'rep2',min:100,max:180},{id:'rep3',min:40,max:100}];
+function words(t){return (t.trim().match(/\S+/g)||[]).length;}
+function reportCounts(){REP.forEach((r,i)=>{const n=words($(r.id).value);const el=$('wc'+(i+1));
+  el.className='wc'+(n&&(n<r.min||n>r.max)?' off':'');el.textContent=n+' words (aim for '+r.min+' to '+r.max+')';});}
+REP.forEach(r=>$(r.id).addEventListener('input',()=>{reportCounts();updateCase();}));
+function allDone(){return ROOMS.every(r=>!r.locked&&getRS(r.id).done);}
+function showReport(){
+  if(!allDone())return;
+  if(st.mode==='room')leaveOnFoot();
+  steps.forEach(x=>x.hidden=true);document.querySelector('.steps').hidden=true;$('stepR').hidden=false;$('stepR').scrollTop=0;
+  reportCounts();openMenu();
+}
+function reportText(){
+  const room=$('repRoom').value,names={A:'Room A (Grade 3, Ms. Hart)',B:'Room B (Grade 7, Mr. Novak)',C:'Room C (Adult program, Ms. Adeyemi)'};
+  return 'Instructional Decision Lab, Case 01: Same Task, Different Minds\nReport to Principal Reyes\n\n'+
+    '1. One room, one decision'+(room?' — '+names[room]:'')+'\n'+$('rep1').value.trim()+'\n\n'+
+    '2. What changed in Piaget’s theory, and what stayed\n'+$('rep2').value.trim()+'\n\n'+
+    '3. One recommendation for the school\n'+$('rep3').value.trim()+'\n';
+}
+function reportCheck(){
+  const miss=[];if(!$('repRoom').value)miss.push('choose a room for part 1');
+  REP.forEach((r,i)=>{const n=words($(r.id).value);if(n<r.min)miss.push('part '+(i+1)+' has '+n+' of at least '+r.min+' words');});
+  const w=$('repWarn');w.hidden=!miss.length;if(miss.length)w.innerHTML='<p><strong>Before you submit:</strong> '+miss.join('; ')+'. You can still download or copy the text.</p>';
+}
+$('repDl').addEventListener('click',()=>{reportCheck();
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([reportText()],{type:'text/plain'}));a.download='report-principal-reyes.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+  catch(e){$('repNote').textContent='The download was blocked here. Use “Copy the text” instead.';}});
+$('repCopy').addEventListener('click',()=>{reportCheck();const t=reportText();
+  const ok=()=>{$('repCopy').textContent='Copied';setTimeout(()=>$('repCopy').textContent='Copy the text',1800);};
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}ta.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fallback);else fallback();});
+$('repBack').addEventListener('click',()=>setStep(0));
+$('reportBtn').addEventListener('click',showReport);
 $('resumeBtn').addEventListener('click',resume);
 $('menuBtn').addEventListener('click',openMenu);
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))resume();});
@@ -639,7 +717,7 @@ function renderOutcome(){
   $('moveFb').className='note '+(mv.fit?'good':'weak');
   $('moveFb').innerHTML='<p><strong>'+(mv.fit?'The move fit the students’ reasoning.':'The move did not fit the students’ reasoning.')+'</strong> '+mv.fb+'</p>';
   let evTxt=ev.fb;
-  if(st.ev===0&&!mv.fit&&CASES[CUR].against.includes(mv.id))evTxt+=' Notice that this source actually argues against the move you chose.';
+  if(ev.q===2&&!mv.fit&&CASES[CUR].against.includes(mv.id))evTxt+=' Notice that this source actually argues against the move you chose.';
   if(ev.q===0&&mv.fit)evTxt+=' Your move was sound, but this source could not have told you so.';
   $('evFb').className='note '+(ev.q===2?'good':ev.q===1?'warn':'weak');
   $('evFb').innerHTML='<p>'+evTxt+'</p>';
@@ -681,6 +759,11 @@ function updateCase(){
     br.classList.toggle('open',!r.locked);
     let e=br.querySelector('em');if(!e){br.insertAdjacentHTML('beforeend','<em></em>');e=br.querySelector('em');}e.textContent=em;
   });
+  const done=allDone(),n=REP.filter(r=>words($(r.id).value)>=r.min).length;
+  $('roomR').classList.toggle('locked',!done);$('roomR').classList.toggle('active',done);
+  $('roomRst').textContent=!done?'After the three rooms':n===3?'Draft ready to submit':n?'Draft, '+n+' of 3 parts':'Open now';
+  $('reportBtn').hidden=!done;
+  if(done){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms done';}
   const tgt=nextRoom();
   $('enterBtn').textContent=(getRS(tgt.id).done?'Return to Room ':'Enter Room ')+tgt.id;
   $('briefTask').textContent='Walk to the Room '+tgt.id+' door and go in, or use the button below.';
@@ -690,7 +773,7 @@ function nextRoom(){const open=ROOMS.filter(r=>!r.locked);return open.find(r=>!g
 function unlockRoom(r){
   r.locked=false;if(r.redraw)r.redraw();
   (doors[r.id]?doors[r.id].ps:[]).forEach(p=>{delete p.m.userData.locked;p.m.userData.door=r.id;});
-  if(!ROOMS.some(x=>x.locked)){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms open';}
+  if(!ROOMS.some(x=>x.locked))$('skipBtn').textContent='Finish all rooms (test)';
 }
 
 /* ---------- phases (today / next day) ---------- */
