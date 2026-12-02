@@ -98,7 +98,10 @@ html,body{margin:0;padding:0;background:transparent;color:var(--text);font-famil
 .sel{display:block;width:100%;font:inherit;font-size:.86rem;color:var(--title);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;margin:0 0 8px;background:#fff}
 .rep{display:block;width:100%;font:inherit;font-size:.86rem;line-height:1.5;color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:9px 11px;margin:0 0 4px;resize:vertical}
 .rep:focus,.sel:focus{outline:2px solid var(--primary);outline-offset:1px}
-.rub td{vertical-align:top}
+.result{margin:2px 0 10px;font-size:.88rem;color:var(--title)}.result .small{font-size:.76rem}
+.said{margin:6px 0 0!important;padding-left:10px;border-left:2px solid #00000022;font-family:var(--serif);font-style:italic}
+.scoreline{margin:2px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.rub{margin-top:8px}.rubc{border-top:1px solid var(--line);padding:8px 0 4px}.rubh{margin:0 0 4px!important;color:var(--title)}.rub ul{margin:0;padding-left:18px}.rub li{font-size:.8rem;margin:0 0 4px;white-space:normal}
 .wc{font-weight:700;color:var(--label)}.wc.off{color:var(--bad)}
 .mbtn.skip{align-self:center;white-space:nowrap;border-style:dashed;color:var(--label)}
 .mbtn:disabled{opacity:.5;cursor:default}
@@ -279,12 +282,11 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
       <section class="step" id="step3" role="tabpanel" aria-labelledby="tab3" hidden>
         <h3 id="outTitle">The next day</h3>
         <p id="outIntro">Ms. Hart gives a new task: a crayon lies along the ruler from the 3 to the 9. Listen to the same four students.</p>
-        <div class="note" id="metric"></div>
         <div class="note" id="moveFb"></div>
         <div class="note" id="evFb"></div>
+        <p class="result" id="metric"></p>
         <details class="note" id="outList"><summary><strong>Read all four answers</strong></summary><div id="outItems"></div></details>
-        <h5 id="inCase">Room A in your case file</h5>
-        <table class="score" id="score"></table>
+        <p class="small scoreline" id="score"></p>
         <button class="act quiet" id="retryBtn" type="button">Try another move</button>
         <button class="act quiet" id="replay2Btn" type="button">Replay the answers</button>
         <button class="act" id="leaveBtn" type="button">Back to the hallway</button>
@@ -306,14 +308,7 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <p class="small">Write one recommendation for Hollis Creek teachers on using Piaget’s periods without turning them into labels for students. <span id="wc3"></span></p>
         <textarea id="rep3" class="rep" rows="4" aria-label="Part 3"></textarea>
         <details class="note"><summary><strong>Rubric used by your instructor (9 points)</strong></summary>
-          <table class="score rub">
-            <tr><td><b>Diagnosis and justification</b> (part 1)</td><td>1 · 2 · 3</td></tr>
-            <tr><td colspan="2" class="small"><b>3:</b> uses the students’ own answers as evidence of their reasoning, links the move to that reasoning (accessible conflict, concrete support, cognitive load or task demands) and explains why the chosen source is stronger. <b>2:</b> the move is justified, but the link to the students’ answers or the evaluation of the source is thin. <b>1:</b> describes the move without justifying it from the students’ reasoning or the evidence.</td></tr>
-            <tr><td><b>Theory and its revision</b> (part 2)</td><td>1 · 2 · 3</td></tr>
-            <tr><td colspan="2" class="small"><b>3:</b> explains task demands and the method critique, the neo-Piagetian account of capacity and load, and states what was kept (knowledge actively constructed, qualitative changes in the form of reasoning, an ordered sequence). <b>2:</b> explains the revisions but says little about what was kept. <b>1:</b> treats the critiques as having discarded Piaget, or does not explain them.</td></tr>
-            <tr><td><b>Recommendation</b> (part 3)</td><td>1 · 2 · 3</td></tr>
-            <tr><td colspan="2" class="small"><b>3:</b> a concrete practice that treats ages as approximate, checks the reasoning a task requires and adjusts the task instead of labelling learners, for children and adults alike. <b>2:</b> sensible but general. <b>1:</b> uses stages or ages as fixed categories for students.</td></tr>
-          </table>
+          <div class="rub"><div class="rubc"><p class="rubh"><b>Diagnosis and justification</b> (part 1) · 1 to 3 points</p><ul><li><b>3</b> uses the students’ own answers as evidence of their reasoning, links the move to that reasoning (accessible conflict, concrete support, cognitive load or task demands) and explains why the chosen source is stronger.</li><li><b>2</b> the move is justified, but the link to the students’ answers or the evaluation of the source is thin.</li><li><b>1</b> describes the move without justifying it from the students’ reasoning or the evidence.</li></ul></div><div class="rubc"><p class="rubh"><b>Theory and its revision</b> (part 2) · 1 to 3 points</p><ul><li><b>3</b> explains task demands and the method critique, the neo-Piagetian account of capacity and load, and states what was kept (knowledge actively constructed, qualitative changes in the form of reasoning, an ordered sequence).</li><li><b>2</b> explains the revisions but says little about what was kept.</li><li><b>1</b> treats the critiques as having discarded Piaget, or does not explain them.</li></ul></div><div class="rubc"><p class="rubh"><b>Recommendation</b> (part 3) · 1 to 3 points</p><ul><li><b>3</b> a concrete practice that treats ages as approximate, checks the reasoning a task requires and adjusts the task instead of labelling learners, for children and adults alike.</li><li><b>2</b> sensible but general.</li><li><b>1</b> uses stages or ages as fixed categories for students.</li></ul></div></div>
         </details>
         <div class="note warn" id="repWarn" hidden></div>
         <button class="act" id="repDl" type="button">Download the report</button>
@@ -556,7 +551,6 @@ function applyTexts(){
   $('listenQ').textContent=C.listenQ;$('listenIntro').textContent=C.listenIntro;
   $('decideTitle').textContent=C.decideTitle;$('decideIntro').textContent=C.decideIntro;$('evidIntro').textContent=C.evidIntro;
   $('outTitle').textContent=C.day;$('outIntro').textContent=C.outIntro;$('daycard').textContent=C.day;
-  $('inCase').textContent='Room '+CUR+' in your case file';
 }
 
 /* ---------- panel: tabs ---------- */
@@ -712,10 +706,13 @@ $('teachBtn').addEventListener('click',()=>{
 /* ---------- step 4: outcome ---------- */
 function renderOutcome(){
   const mv=MOVES[st.move],ev=EVID[st.ev];
-  const N=CASES[CUR].groupN;let bars='';for(let k=0;k<N;k++)bars+='<i'+(k<mv.ok?' class="on"':'')+'></i>';
-  $('metric').innerHTML='<p><strong>'+mv.ok+' of '+N+'</strong> '+CASES[CUR].metric+'</p><div class="meter" aria-hidden="true">'+bars+'</div><p class="small">Illustrative outcome for this fictional class.</p>';
+  const N=CASES[CUR].groupN;
+  $('metric').innerHTML='<strong>'+mv.ok+' of '+N+'</strong> '+CASES[CUR].metric+' <span class="small">(illustrative outcome for this fictional class)</span>';
+  // the first student is the one the move was meant for: quote what they said after it
+  const k0=KIDS[0];
   $('moveFb').className='note '+(mv.fit?'good':'weak');
-  $('moveFb').innerHTML='<p><strong>'+(mv.fit?'The move fit the students’ reasoning.':'The move did not fit the students’ reasoning.')+'</strong> '+mv.fb+'</p>';
+  $('moveFb').innerHTML='<p><strong>'+(mv.fit?'The move fit the students’ reasoning.':'The move did not fit the students’ reasoning.')+'</strong> '+mv.fb+'</p>'+
+    '<p class="said">'+k0.name+', '+CASES[CUR].day.toLowerCase()+': “'+mv.out[0]+'”</p>';
   let evTxt=ev.fb;
   if(ev.q===2&&!mv.fit&&CASES[CUR].against.includes(mv.id))evTxt+=' Notice that this source actually argues against the move you chose.';
   if(ev.q===0&&mv.fit)evTxt+=' Your move was sound, but this source could not have told you so.';
@@ -732,12 +729,9 @@ function scoreOf(id){
 }
 function renderScore(){
   const s=scoreOf(),f=st.first;
-  $('score').innerHTML=
-    '<tr><td>Diagnosis of the four answers</td><td>'+s.d+' / 4</td></tr>'+
-    '<tr><td>Next move fits the reasoning</td><td>'+s.m+' / 3</td></tr>'+
-    '<tr><td>Strength of the supporting source</td><td>'+s.e+' / 2</td></tr>'+
-    '<tr class="tot"><td>Room '+CUR+', first attempt</td><td>'+s.t+' / 9</td></tr>';
-  if(f&&(st.move!==f.move||st.ev!==f.ev))$('score').insertAdjacentHTML('beforeend','<tr><td colspan="2" class="small">This run is a practice run. The case file keeps your first plan.</td></tr>');
+  let t='Room '+CUR+' in your case file: <strong>'+s.t+' of 9</strong> · diagnosis '+s.d+'/4 · move '+s.m+'/3 · source '+s.e+'/2';
+  if(f&&(st.move!==f.move||st.ev!==f.ev))t+='<br>This run is practice: the case file keeps your first plan.';
+  $('score').innerHTML=t;
 }
 $('retryBtn').addEventListener('click',()=>{st.move=null;st.ev=null;renderDecide();showPhase('today');setStep(2);});
 $('replay2Btn').addEventListener('click',()=>{resume();speakAll();});
@@ -1279,7 +1273,7 @@ function onDown(e){canvas.focus({preventScroll:true});
   drag={x:e.clientX,y:e.clientY,dy:view.dy,dp:view.dp,moved:false};canvas.setPointerCapture(e.pointerId);}
 function onMove(e){
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
-    view.dy=drag.dy-dx*.004;view.dp=Math.max(-.45,Math.min(.45,drag.dp+dy*.003));return;}
+    view.dy=drag.dy-dx*.0028;view.dp=Math.max(-.45,Math.min(.45,drag.dp+dy*.0022));return;}
   if(st.mode==='hall'&&G.ok){const h=pick(e);canvas.classList.toggle('door',!!(h&&h.door));
 }
 }
@@ -1328,8 +1322,10 @@ function lockError(){lockFails++;if(lockFails>=3)lockFailed=true;updateHint();}
 document.addEventListener('pointerlockerror',lockError);
 document.addEventListener('mousemove',e=>{
   if(!locked||st.mode==='moving')return;
-  view.dy-=e.movementX*.0022;
-  view.dp=Math.max(-1.15-view.pitch,Math.min(1.15-view.pitch,view.dp-e.movementY*.0022));
+  // gentle sensitivity; very large jumps (a known browser glitch with a locked mouse) are capped so the view never snaps
+  const mxv=Math.max(-40,Math.min(40,e.movementX)),myv=Math.max(-40,Math.min(40,e.movementY));
+  view.dy-=mxv*.0011;
+  view.dp=Math.max(-1.15-view.pitch,Math.min(1.15-view.pitch,view.dp-myv*.0011));
 });
 
 function onUp(e){
