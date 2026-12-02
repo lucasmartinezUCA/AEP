@@ -233,17 +233,17 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <p>Three teachers have asked the new coach for help with tasks that are not working. Each room holds a different group of learners, and each one will open as you finish the room before it.</p>
         <ul class="rooms">
           <li class="open" id="briefA"><b>Room A: Grade 3, Ms. Hart</b><span>The class is moving from measuring with paper clips to measuring with rulers, and the answers are all over the place.</span></li>
-          <li><b>Room B: Grade 7, Mr. Novak</b><span>Half the class cannot get started on a proportion task.</span><em>Opens after Room A</em></li>
-          <li><b>Room C: Evening adult program, Ms. Adeyemi</b><span>“They just can’t do this kind of reasoning.”</span><em>Opens after Room B</em></li>
+          <li id="briefB"><b>Room B: Grade 7, Mr. Novak</b><span>Half the class cannot get started on a proportion task.</span><em>Opens after Room A</em></li>
+          <li id="briefC"><b>Room C: Evening adult program, Ms. Adeyemi</b><span>“They just can’t do this kind of reasoning.”</span><em>Opens after Room B</em></li>
         </ul>
-        <p class="task">Walk to the Room A door and go in, or use the button below.</p>
+        <p class="task" id="briefTask">Walk to the Room A door and go in, or use the button below.</p>
         <button class="act" id="enterBtn" type="button">Enter Room A</button>
       </section>
 
       <!-- STEP 2: listen and classify -->
       <section class="step" id="step1" role="tabpanel" aria-labelledby="tab1" hidden>
-        <h3>What is each student’s reasoning doing?</h3>
-        <p>Yesterday Ms. Hart’s class measured pencils with paper clips. Today they use rulers. Listen to four answers, then select each student and classify the answer.</p>
+        <h3 id="listenQ">What is each student’s reasoning doing?</h3>
+        <p id="listenIntro">Yesterday Ms. Hart’s class measured pencils with paper clips. Today they use rulers. Listen to four answers, then select each student and classify the answer.</p>
         <button class="act quiet" id="replayBtn" type="button">Replay the answers</button>
         <div class="kids" id="kids" role="group" aria-label="Students"></div>
         <div id="kidBox" hidden>
@@ -258,12 +258,12 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
       <!-- STEP 3: decide and justify -->
       <section class="step" id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
-        <h3>Plan tomorrow for Maya’s group</h3>
-        <p>Maya and eight classmates read the number at the end of the object, wherever the object starts. Ms. Hart asks what she should do tomorrow.</p>
+        <h3 id="decideTitle">Plan tomorrow for Maya’s group</h3>
+        <p id="decideIntro">Maya and eight classmates read the number at the end of the object, wherever the object starts. Ms. Hart asks what she should do tomorrow.</p>
         <h5>1. Choose the next move</h5>
         <div id="moves"></div>
         <h5>2. Choose the source that best supports your move</h5>
-        <p class="small">Ms. Hart’s evidence board has four sources. Look at what kind of evidence each one is.</p>
+        <p class="small" id="evidIntro">Ms. Hart’s evidence board has four sources. Look at what kind of evidence each one is.</p>
         <div id="evid"></div>
         <button class="act" id="teachBtn" type="button" disabled>Teach the lesson</button>
         <p class="small" id="firstNote">Your first plan is the one that counts for the case file. You can try other moves afterwards to see what happens.</p>
@@ -271,13 +271,13 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
       <!-- STEP 4: outcome -->
       <section class="step" id="step3" role="tabpanel" aria-labelledby="tab3" hidden>
-        <h3>The next day</h3>
-        <p>Ms. Hart gives a new task: a crayon lies along the ruler from the 3 to the 9. Listen to the same four students.</p>
+        <h3 id="outTitle">The next day</h3>
+        <p id="outIntro">Ms. Hart gives a new task: a crayon lies along the ruler from the 3 to the 9. Listen to the same four students.</p>
         <div class="note" id="metric"></div>
         <div class="note" id="moveFb"></div>
         <div class="note" id="evFb"></div>
         <details class="note" id="outList"><summary><strong>Read all four answers</strong></summary><div id="outItems"></div></details>
-        <h5>Room A in your case file</h5>
+        <h5 id="inCase">Room A in your case file</h5>
         <table class="score" id="score"></table>
         <button class="act quiet" id="retryBtn" type="button">Try another move</button>
         <button class="act quiet" id="replay2Btn" type="button">Replay the answers</button>
@@ -304,8 +304,8 @@ const $=id=>document.getElementById(id);
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- content ---------- */
-const TYPES=['Assimilation','Accommodation','Disequilibrium'];
-const KIDS=[
+const TYPES_A=['Assimilation','Accommodation','Disequilibrium'];
+const KIDS_A=[
   {name:'Maya',type:0,
    say:'It’s 7! The end of my pencil is right on the 7.',
    note:'Maya lined her pencil up with the 1, not the 0.',
@@ -323,10 +323,10 @@ const KIDS=[
    note:'Ana measured correctly from the 1.',
    fb:'Ana says her old idea changed: numbers mark spaces, not just an end point. The scheme itself was modified to fit what she found. That is <strong>accommodation</strong>.'}
 ];
-const ASK='Ms. Hart: “Yesterday you measured with paper clips. Today, use the ruler. <b>How long is your pencil?</b>”';
-const ASK2='Ms. Hart: “A crayon goes from the 3 to the 9 on this ruler. <b>How long is it?</b>”';
+const ASK_A='Ms. Hart: “Yesterday you measured with paper clips. Today, use the ruler. <b>How long is your pencil?</b>”';
+const ASK2_A='Ms. Hart: “A crayon goes from the 3 to the 9 on this ruler. <b>How long is it?</b>”';
 
-const MOVES=[
+const MOVES_A=[
   {id:'tell',t:'Tell the class the rule, “always line up the end with 0”, and assign ten practice items.',
    fit:false,ok:2,
    fb:'Telling the rule treats learning as passive reception. Maya’s group learned “start at 0” as a new rule, but the old idea was never challenged, so it broke as soon as the crayon did not start at 0.',
@@ -344,7 +344,7 @@ const MOVES=[
    fb:'Waiting treats a period of development as a fixed label and assumes only time helps. Nothing in the task was reorganized, and Leo’s useful doubt faded because no one used it.',
    out:['9. The end is on the 9.','6.','9. Last week I got two answers, so now I just pick the end.','9 take away 3. It’s 6.']}
 ];
-const EVID=[
+const EVID_A=[
   {src:'Ormrod, Anderman & Anderman (2020)',kind:'Course textbook, synthesis of research',
    sum:'Cognitive conflict helps learners reorganize their thinking when it is within reach of what they already understand; errors can be the starting point.',
    q:2,fb:'<strong>Strong fit.</strong> The textbook draws on a body of research on cognitive conflict and supports a contradiction that students can actually resolve.'},
@@ -359,9 +359,162 @@ const EVID=[
    q:0,fb:'<strong>Weak.</strong> Personal experience, however long, is not systematic evidence: it cannot show what would have happened with another approach.'}
 ];
 
+/* ---------- content of Rooms B and C ---------- */
+const CASES={
+ A:{label:'Grade 3',teacher:'Ms. Hart',groupN:9,day:'The next day',
+   listenQ:'What is each student’s reasoning doing?',
+   listenIntro:'Yesterday Ms. Hart’s class measured pencils with paper clips. Today they use rulers. Listen to four answers, then select each student and classify the answer.',
+   kidAsk:n=>'What is '+n+'’s reasoning doing?',
+   decideTitle:'Plan tomorrow for Maya’s group',
+   decideIntro:'Maya and eight classmates read the number at the end of the object, wherever the object starts. Ms. Hart asks what she should do tomorrow.',
+   evidIntro:'Ms. Hart’s evidence board has four sources. Look at what kind of evidence each one is.',
+   outIntro:'Ms. Hart gives a new task: a crayon lies along the ruler from the 3 to the 9. Listen to the same four students.',
+   metric:'students in Maya’s group measured the crayon correctly.',
+   against:['tell','far','wait']},
+ B:{label:'Grade 7',teacher:'Mr. Novak',groupN:12,day:'The next day',
+   types:['Additive reasoning','Proportional reasoning','Building up concrete groups','Overloaded by the task'],
+   kids:[
+    {name:'Kai',type:0,say:'7 cans of yellow. Red went from 2 to 6, that’s 4 more, so yellow gets 4 more too.',note:'Kai added the same amount to both colours.',
+     fb:'Kai compares the amounts by adding a difference instead of keeping a ratio. That is <strong>additive reasoning</strong>, common when a task demands proportional thinking a student has not built yet. It describes this answer, not a fixed stage for Kai.'},
+    {name:'Priya',type:1,say:'9 cans. 6 red is three times 2, so the yellow has to be three times 3.',note:'Priya kept the ratio.',
+     fb:'Priya treats the mix as a relation that holds when it is scaled: <strong>proportional reasoning</strong>. She has not written the rule for any amount yet, which is a further, more hypothetical demand.'},
+    {name:'Diego',type:2,say:'I drew it. 2 red and 3 yellow. Again: 4 and 6. Again: 6 and 9. So 9!',note:'Diego drew the batches on his worksheet.',
+     fb:'Diego reaches the right answer by <strong>building up concrete groups</strong>. The reasoning is sound and leans on a visible support. It is a bridge towards proportional reasoning, not a failure to reach it.'},
+    {name:'Noor',type:3,say:'There’s the ratio, the cans, and a rule for any amount. I don’t even know which part to start with.',note:'Noor left the worksheet blank.',
+     fb:'Noor shows no wrong reasoning: she cannot start because the task asks for several things at once. That points to a task <strong>overloaded</strong> for her current working-memory capacity, as neo-Piagetian models predict, not to a lack of ability.'}],
+   ask:'Mr. Novak: “Orange paint is 2 cans of red for every 3 cans of yellow. With 6 cans of red, <b>how much yellow do you need?</b> Then write a rule for any amount.”',
+   ask2:'Mr. Novak: “Green paint is 3 cans of blue for every 4 cans of yellow. <b>How much yellow goes with 9 cans of blue?</b>”',
+   listenQ:'What reasoning does each answer show?',
+   listenIntro:'Mr. Novak gave a paint-mixing worksheet that ends with “write a rule for any amount”. Half the class could not get going. Listen to four answers, then classify the reasoning each one shows.',
+   kidAsk:n=>'What reasoning does '+n+'’s answer show?',
+   decideTitle:'Plan tomorrow for Kai and Noor’s group',
+   decideIntro:'Kai, Noor and ten classmates either added instead of scaling or could not get started. Mr. Novak asks what he should do tomorrow.',
+   evidIntro:'Mr. Novak’s evidence board has four sources. Look at what kind of evidence each one is.',
+   outIntro:'Mr. Novak gives a new mix: 3 cans of blue for every 4 of yellow, with 9 cans of blue. Listen to the same four students.',
+   metric:'students in Kai and Noor’s group found the yellow correctly.',
+   against:['far','wait'],
+   moves:[
+    {id:'tell',t:'Show the class cross-multiplication, then assign twenty practice problems.',fit:false,ok:4,
+     fb:'Showing the procedure treats learning as passive reception. Some students could repeat the steps, but the additive idea was never challenged, and the procedure did nothing for students who could not get started.',
+     out:['Cross the numbers: 9 times 4 is 36, divided by 3… 12? I don’t know why.','12. Three times as much blue, three times as much yellow.','Mr. Novak wants the cross thing, so I stopped drawing. I got 27.','Which numbers do I cross? I wrote 10.']},
+    {id:'split',t:'Split the task: build the orange mix with red and yellow tiles and a ratio table, scale it to 6 red, and only then ask for a rule, with one worked example on the board.',fit:true,ok:10,
+     fb:'The task now matched what the group could hold in mind. Tiles and the table gave a concrete support, and splitting the steps with a worked example lowered the load, so students moved from adding to scaling.',
+     out:['12. I used to add, but in the table each batch adds 3 blue and 4 yellow together.','12, and the rule is yellow equals blue times 4 over 3.','3 blue and 4 yellow, three batches: 9 blue and 12 yellow.','First the mix, then the batches, then the rule. 12!']},
+    {id:'far',t:'Remove the paint story and give the abstract form a/b = c/d, so there is less to read.',fit:false,ok:2,
+     fb:'Fewer words did not mean a lighter task. Removing the context took away the concrete support and asked for symbolic, hypothetical reasoning straight away, which raised the load.',
+     out:['a over b equals… I don’t know what a is.','12.','Without the paint I can’t picture it. 13?','Letters everywhere. I left it blank.']},
+    {id:'wait',t:'Accept that these students are not yet formal operational and give them plain arithmetic until high school.',fit:false,ok:1,
+     fb:'Waiting treats an approximate age and a stage as a fixed label. Nothing in the task was reorganized, and the group learned that they are “the slow group”.',
+     out:['10. Blue went up by 6, so yellow goes up by 6.','12.','We didn’t do any mixing this week. 10?','I didn’t try. We’re the slow group now.']}],
+   evid:[
+    {src:'Sweller, Ayres & Kalyuga (2011)',kind:'Research-based theory of cognitive load',
+     sum:'Worked examples, segmenting a task and removing irrelevant information let learners use their current working-memory capacity.',
+     q:2,fb:'<strong>Strong fit.</strong> Cognitive load research supports splitting the task and showing a worked example, which is what frees students who cannot get started.'},
+    {src:'Woolfolk (2019)',kind:'Course textbook',
+     sum:'Abilities appear unevenly across situations and content; formal reasoning develops gradually and is not reached at a fixed age.',
+     q:1,fb:'<strong>Relevant, but partial.</strong> It explains why a grade 7 class shows such mixed reasoning, but not how to redesign the task.'},
+    {src:'School newsletter (fictional)',kind:'Popular summary, no data',
+     sum:'“By age 12, students have reached the formal operational stage, so grade 7 work should be abstract.”',
+     q:0,fb:'<strong>Weak.</strong> It treats approximate ages as a rigid schedule and offers no data.'},
+    {src:'Test-prep website (fictional)',kind:'Correlation, no comparison group',
+     sum:'Students who memorised cross-multiplication scored higher on the state test.',
+     q:0,fb:'<strong>Weak.</strong> Students who memorise a procedure may differ in many other ways, so this cannot show the procedure caused the scores, or that it builds understanding.'}],
+   board:(c,w,h,phase)=>{
+     chalkTitle(c,phase==='today'?'Mixing paint: orange':'Warm-up: green',phase==='today'?'2 red : 3 yellow.  6 red → ? yellow':'3 blue : 4 yellow.  9 blue → ? yellow');
+     const cols=phase==='today'?[['#e0584b',2],['#f2d14b',3]]:[['#4b8fe0',3],['#f2d14b',4]];
+     let x=80;cols.forEach(([col,n],j)=>{for(let k=0;k<n;k++){c.fillStyle=col;c.beginPath();c.arc(x,330,30,0,7);c.fill();x+=78;}x+=60;});
+     if(phase==='today'){c.fillStyle='#f4f1e6';c.font='500 38px "DM Sans", Arial, sans-serif';c.textAlign='left';c.fillText('Then: write a rule for any amount.',60,470);}
+   }},
+ C:{label:'Adult program',teacher:'Ms. Adeyemi',groupN:10,day:'The next class',
+   types:['Formal reasoning on this task','Reasoning shown in a familiar context','Blocked by the task’s demands'],
+   kids:[
+    {name:'Rosa',type:1,adult:true,say:'I can’t do the x and y. But at the bakery, if a batch is 3 kilos of flour to 2 of sugar and I use 12 of sugar, I know it’s 18 of flour.',note:'Rosa works in a bakery. She scaled the batch in her head.',
+     fb:'Rosa reasons proportionally without hesitation when the problem is about her work. The reasoning is there; it shows in a <strong>familiar context</strong> and not yet in symbols. Development is uneven across contexts.'},
+    {name:'James',type:2,adult:true,say:'I’ve read it four times. Is 3x three times x, or 3 and x? I can’t even get to the question.',note:'James never got to the reasoning.',
+     fb:'James is stopped by the notation before any reasoning starts. Those are the <strong>task’s demands</strong>, the problem the critiques of the clinical method pointed to: failing a task is not proof that the reasoning is missing.'},
+    {name:'Mei',type:0,adult:true,say:'x is 8. And if y doubles, x doubles too, because x and y stay in the same ratio.',note:'Mei solved it and reasoned about a hypothetical change.',
+     fb:'Mei solves the equation and reasons about a hypothetical change: <strong>formal reasoning</strong> on this task. Adults in the same room can differ widely.'},
+    {name:'Tom',type:2,adult:true,say:'The last time I saw algebra was twenty-five years ago. I’m just not a math person.',note:'Tom wrote nothing.',
+     fb:'Tom reads his difficulty as a lack of ability, and so does Ms. Adeyemi. But unfamiliar notation and a procedure he has not used in decades are <strong>task demands</strong>, not evidence that he cannot reason. Beliefs like his come back in Unit 13.'}],
+   ask:'Ms. Adeyemi: “If 3x = 2y and y = 12, <b>what is x?</b> And what happens to x if y doubles?”',
+   ask2:'Ms. Adeyemi: “If 4a = 6b and b = 10, <b>what is a?</b> What happens to a if b is halved?”',
+   listenQ:'What explains each answer?',
+   listenIntro:'Ms. Adeyemi’s evening class is preparing for the high school equivalency exam. Listen to four adults answer an equation problem, then decide what best explains each answer.',
+   kidAsk:n=>'What best explains '+n+'’s answer?',
+   decideTitle:'Plan the next class for Rosa, James and Tom’s group',
+   decideIntro:'Ten adults did not solve the problem, and Ms. Adeyemi has concluded: “They just can’t do this kind of reasoning.” What should she do in the next class?',
+   evidIntro:'Ms. Adeyemi’s evidence board has four sources. Look at what kind of evidence each one is.',
+   outIntro:'In the next class, Ms. Adeyemi gives a new equation: 4a = 6b, with b = 10. Listen to the same four adults.',
+   metric:'adults in that group solved the new equation.',
+   against:['far','wait'],
+   moves:[
+    {id:'tell',t:'Re-teach the steps for isolating x slowly, and repeat them until the group has memorised them.',fit:false,ok:3,
+     fb:'Repeating the steps treats learning as passive reception and keeps the same barrier, the symbols. A few adults memorised the steps, but no one connected them to the reasoning they already use.',
+     out:['Divide both sides… by what? I still can’t see it.','I think I copied the steps right. a is… 60?','15. If b is halved, a is halved too.','I tried the steps. Still not a math person.']},
+    {id:'context',t:'Start from the bakery: let the group scale a real batch, write their own steps, then translate those steps into x and y with the same numbers.',fit:true,ok:8,
+     fb:'Changing the task revealed reasoning the symbols had hidden. Starting where the adults already reason and then mapping it to notation removed the task demands without lowering the goal, and the reasoning carried over to a new equation.',
+     out:['It’s a batch again: 4 of a for every 6 of b. b is 10, so a is 15.','3x is three times x. Now I get it. a is 15.','15, and if b is halved, a is halved.','Huh. 15. That’s just a recipe.']},
+    {id:'far',t:'Give a harder, multi-step word problem so the struggle produces disequilibrium.',fit:false,ok:1,
+     fb:'The conflict was out of reach. Adding steps to a task already blocked by its notation produced frustration, not reorganization.',
+     out:['I stopped after the second step.','More words, more letters. I didn’t finish.','15.','This proves it. Not for me.']},
+    {id:'wait',t:'Drop algebra from the program: not everyone reaches formal operations, so this group should practise arithmetic only.',fit:false,ok:0,
+     fb:'Formal operations are not a universal endpoint, but that does not make these adults incapable. Dropping the content read a task failure as a fixed limit, and the reasoning Rosa uses at work was never connected to school mathematics.',
+     out:['We don’t do this kind any more. I skipped it.','I don’t know what 4a means.','15.','Told you. Not a math person.']}],
+   evid:[
+    {src:'Bransford, Brown & Cocking (2000)',kind:'Course reference, synthesis of research',
+     sum:'When tasks were changed in language, materials or context, learners showed competence the original tasks had hidden: some limits reflected task demands.',
+     q:2,fb:'<strong>Strong fit.</strong> It supports changing the task to reveal reasoning that the format was hiding.'},
+    {src:'Woolfolk (2019)',kind:'Course textbook',
+     sum:'Formal operational reasoning develops unevenly across content and is not a universal endpoint of development.',
+     q:1,fb:'<strong>Relevant, but partial.</strong> It explains why the adults differ, but on its own it could even be misread as a reason to drop the content.'},
+    {src:'Ms. Adeyemi’s notes (fictional)',kind:'Personal experience',
+     sum:'“In fifteen years, adults who failed algebra at school have always failed it again here.”',
+     q:0,fb:'<strong>Weak.</strong> Personal experience, however long, cannot show what would have happened with a different task.'},
+    {src:'Online quiz “Are you a logical thinker?” (fictional)',kind:'Self-report quiz, no validation',
+     sum:'Adults with low scores are advised to avoid abstract subjects.',
+     q:0,fb:'<strong>Weak.</strong> A self-report quiz with no evidence of validity cannot tell anyone what they are able to learn.'}],
+   board:(c,w,h,phase)=>{
+     chalkTitle(c,phase==='today'?'Evening math: equations':'Warm-up',phase==='today'?'3x = 2y,   y = 12.   x = ?':'4a = 6b,   b = 10.   a = ?');
+     c.fillStyle='#f4f1e6';c.font='500 40px "DM Sans", Arial, sans-serif';c.textAlign='left';
+     c.fillText(phase==='today'?'What happens to x if y doubles?':'What happens to a if b is halved?',60,330);
+     c.font='italic 32px Georgia, serif';c.fillStyle='#cfd9d0';c.fillText('Equivalency exam prep, unit 4',60,470);
+   }}
+};
+function chalkTitle(c,t1,t2){
+  c.fillStyle='#21382c';c.fillRect(0,0,1024,640);
+  c.globalAlpha=.06;for(let i=0;i<90;i++){c.fillStyle='#fff';c.fillRect(Math.random()*1024,Math.random()*640,60+Math.random()*120,2);}c.globalAlpha=1;
+  c.fillStyle='#f4f1e6';c.font='600 54px "DM Sans", Arial, sans-serif';c.textAlign='left';c.fillText(t1,50,95);
+  c.fillStyle='#f2d98a';c.font='500 44px "DM Sans", Arial, sans-serif';c.fillText(t2,50,170);
+}
+CASES.A.types=TYPES_A;CASES.A.kids=KIDS_A;CASES.A.ask=ASK_A;CASES.A.ask2=ASK2_A;CASES.A.moves=MOVES_A;CASES.A.evid=EVID_A;
+let CUR='A',TYPES=TYPES_A,KIDS=KIDS_A,ASK=ASK_A,ASK2=ASK2_A,MOVES=MOVES_A,EVID=EVID_A;
+
 /* ---------- state ---------- */
 const st={step:0,maxStep:0,mode:'hall',cls:[null,null,null,null],sel:-1,phase:'today',
   move:null,ev:null,first:null,done:false,spoken:false};
+/* each room keeps its own progress; st holds the room being worked on */
+const RKEYS=['cls','sel','phase','move','ev','first','done','skipped','pendingOutcome','maxStep'];
+const RS={};
+function blankRS(){return {cls:[null,null,null,null],sel:-1,phase:'today',move:null,ev:null,first:null,done:false,skipped:false,pendingOutcome:false,maxStep:0};}
+['B','C'].forEach(id=>RS[id]=blankRS());
+function getRS(id){if(id===CUR){const o={};RKEYS.forEach(k=>o[k]=st[k]);return o;}return RS[id];}
+function useRoom(id){
+  if(id===CUR)return;
+  RS[CUR]={};RKEYS.forEach(k=>RS[CUR][k]=st[k]);
+  RKEYS.forEach(k=>st[k]=RS[id][k]);st.step=0;
+  CUR=id;const C=CASES[id];TYPES=C.types;KIDS=C.kids;ASK=C.ask;ASK2=C.ask2;MOVES=C.moves;EVID=C.evid;
+  if(ANCH[id]){anchors.length=0;ANCH[id].forEach(a=>anchors.push(a));}
+  applyTexts();renderKids();renderDecide();if(st.first&&st.move!==null&&st.ev!==null){renderOutcome();}
+  $('kidBox').hidden=true;$('kidHint').hidden=false;$('toDecide').hidden=!st.cls.every(c=>c!==null);
+  setStep(0);
+}
+function applyTexts(){
+  const C=CASES[CUR];
+  $('listenQ').textContent=C.listenQ;$('listenIntro').textContent=C.listenIntro;
+  $('decideTitle').textContent=C.decideTitle;$('decideIntro').textContent=C.decideIntro;$('evidIntro').textContent=C.evidIntro;
+  $('outTitle').textContent=C.day;$('outIntro').textContent=C.outIntro;$('daycard').textContent=C.day;
+  $('inCase').textContent='Room '+CUR+' in your case file';
+}
 
 /* ---------- panel: tabs ---------- */
 const tabs=[0,1,2,3].map(i=>$('tab'+i)), steps=[0,1,2,3].map(i=>$('step'+i));
@@ -392,16 +545,14 @@ function outcomeHeard(){if(st.phase==='next'&&st.pendingOutcome){st.pendingOutco
 /* ---------- testing: skip to the next room ---------- */
 function skipRoom(){
   if(!G.ok||!scene||st.mode==='moving')return;
-  if(!st.done){st.done=true;st.skipped=!st.first;updateCase();}
   const r=ROOMS.find(x=>x.locked);if(!r)return;
-  r.locked=false;if(r.redraw)r.redraw();
-  (doors[r.id]?doors[r.id].ps:[]).forEach(p=>delete p.m.userData.locked);
-  const el=$('room'+r.id);el.classList.remove('locked');el.classList.add('active');
-  $('room'+r.id+'st').textContent=(r.id==='B'?'Grade 7':'Adult program')+', open (task not built yet)';
-  if(!ROOMS.some(x=>x.locked)){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms open';}
+  const prev=ROOMS[ROOMS.indexOf(r)-1].id;
+  if(prev===CUR){if(!st.done){st.done=true;st.skipped=!st.first;}}
+  else if(!RS[prev].done){RS[prev].done=true;RS[prev].skipped=!RS[prev].first;}
+  unlockRoom(r);
   if(st.mode==='room')leaveOnFoot();
   setView([60.45,1.62,r.door-2.4],[61.5,1.45,r.door]);st.where=null;
-  resume();
+  updateCase();resume();
 }
 $('skipBtn').addEventListener('click',skipRoom);
 $('resumeBtn').addEventListener('click',resume);
@@ -409,7 +560,7 @@ $('menuBtn').addEventListener('click',openMenu);
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))resume();});
 function goStep(k){
   if(k===0){if(st.mode==='room'){resume();exitRoom();}else setStep(0);return;}
-  if(st.mode==='hall'){resume();enterRoom(()=>{goStep(k);release();});return;}
+  if(st.mode==='hall'){resume();enterRoom(()=>{goStep(k);release();},CUR);return;}
   if(k===3&&st.first)showPhase('next');else if(k<3&&st.phase!=='today')showPhase('today');
   setStep(k);
 }
@@ -432,7 +583,7 @@ function selectKid(i){
   if(st.phase!=='today')return;
   const k=KIDS[i];$('kidBox').hidden=false;$('kidHint').hidden=true;
   $('kidQuote').innerHTML='“'+k.say+'”<small>'+k.note+'</small>';
-  $('kidAsk').textContent='What is '+k.name+'’s reasoning doing?';
+  $('kidAsk').textContent=CASES[CUR].kidAsk(k.name);
   const ch=$('kidChips');ch.innerHTML='';
   TYPES.forEach((t,ti)=>{
     const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;
@@ -482,21 +633,22 @@ $('teachBtn').addEventListener('click',()=>{
 /* ---------- step 4: outcome ---------- */
 function renderOutcome(){
   const mv=MOVES[st.move],ev=EVID[st.ev];
-  let bars='';for(let k=0;k<9;k++)bars+='<i'+(k<mv.ok?' class="on"':'')+'></i>';
-  $('metric').innerHTML='<p><strong>'+mv.ok+' of 9</strong> students in Maya’s group measured the crayon correctly.</p><div class="meter" aria-hidden="true">'+bars+'</div><p class="small">Illustrative outcome for this fictional class.</p>';
+  const N=CASES[CUR].groupN;let bars='';for(let k=0;k<N;k++)bars+='<i'+(k<mv.ok?' class="on"':'')+'></i>';
+  $('metric').innerHTML='<p><strong>'+mv.ok+' of '+N+'</strong> '+CASES[CUR].metric+'</p><div class="meter" aria-hidden="true">'+bars+'</div><p class="small">Illustrative outcome for this fictional class.</p>';
   $('moveFb').className='note '+(mv.fit?'good':'weak');
   $('moveFb').innerHTML='<p><strong>'+(mv.fit?'The move fit the students’ reasoning.':'The move did not fit the students’ reasoning.')+'</strong> '+mv.fb+'</p>';
   let evTxt=ev.fb;
-  if(st.ev===0&&!mv.fit)evTxt+=' Notice that this source actually argues against the move you chose.';
+  if(st.ev===0&&!mv.fit&&CASES[CUR].against.includes(mv.id))evTxt+=' Notice that this source actually argues against the move you chose.';
   if(ev.q===0&&mv.fit)evTxt+=' Your move was sound, but this source could not have told you so.';
   $('evFb').className='note '+(ev.q===2?'good':ev.q===1?'warn':'weak');
   $('evFb').innerHTML='<p>'+evTxt+'</p>';
   $('outItems').innerHTML=KIDS.map((k,i)=>'<p><strong>'+k.name+':</strong> “'+mv.out[i]+'”</p>').join('');
   renderScore();
 }
-function scoreOf(){
-  const d=st.cls.reduce((s,c,i)=>s+(c===KIDS[i].type?1:0),0);
-  const f=st.first;const m=f&&MOVES[f.move].fit?3:0;const e=f?EVID[f.ev].q:0;
+function scoreOf(id){
+  id=id||CUR;const C=CASES[id],R=getRS(id);
+  const d=R.cls.reduce((s,c,i)=>s+(c===C.kids[i].type?1:0),0);
+  const f=R.first;const m=f&&C.moves[f.move].fit?3:0;const e=f?C.evid[f.ev].q:0;
   return {d,m,e,t:d+m+e};
 }
 function renderScore(){
@@ -505,23 +657,39 @@ function renderScore(){
     '<tr><td>Diagnosis of the four answers</td><td>'+s.d+' / 4</td></tr>'+
     '<tr><td>Next move fits the reasoning</td><td>'+s.m+' / 3</td></tr>'+
     '<tr><td>Strength of the supporting source</td><td>'+s.e+' / 2</td></tr>'+
-    '<tr class="tot"><td>Room A, first attempt</td><td>'+s.t+' / 9</td></tr>';
+    '<tr class="tot"><td>Room '+CUR+', first attempt</td><td>'+s.t+' / 9</td></tr>';
   if(f&&(st.move!==f.move||st.ev!==f.ev))$('score').insertAdjacentHTML('beforeend','<tr><td colspan="2" class="small">This run is a practice run. The case file keeps your first plan.</td></tr>');
 }
 $('retryBtn').addEventListener('click',()=>{st.move=null;st.ev=null;renderDecide();showPhase('today');setStep(2);});
 $('replay2Btn').addEventListener('click',()=>{resume();speakAll();});
 $('replayBtn').addEventListener('click',()=>{resume();speakAll();});
-$('leaveBtn').addEventListener('click',()=>{st.done=true;updateCase();resume();exitRoom(true);});
+$('leaveBtn').addEventListener('click',()=>{st.done=true;const nx=ROOMS[ROOMS.findIndex(r=>r.id===CUR)+1];if(nx&&nx.locked)unlockRoom(nx);updateCase();resume();exitRoom(true);});
 
 function updateCase(){
-  const n=st.cls.filter(c=>c!==null).length;
-  const el=$('roomAst');
-  if(st.done&&st.skipped){el.textContent='Grade 3, skipped (test)';$('roomA').classList.add('done');$('roomA').classList.remove('active');$('enterBtn').textContent='Return to Room A';}
-  else if(st.done){const s=scoreOf();el.textContent='Grade 3, complete: '+s.t+' / 9';$('roomA').classList.add('done');$('roomA').classList.remove('active');
-    $('briefA').querySelector('em')||$('briefA').insertAdjacentHTML('beforeend','<em>Complete: '+s.t+' of 9 points. In the full lab, Room B opens now; it is not built in this prototype.</em>');
-    $('enterBtn').textContent='Return to Room A';}
-  else if(st.first)el.textContent='Grade 3, plan taught';
-  else el.textContent='Grade 3, '+(n?n+' of 4 answers classified':'in progress');
+  ROOMS.forEach(r=>{
+    const id=r.id,C=CASES[id],R=getRS(id),el=$('room'+id),txt=$('room'+id+'st'),br=$('brief'+id);
+    const n=R.cls.filter(c=>c!==null).length;let t,em;
+    if(r.locked){t=C.label+', locked';em='Opens after Room '+ROOMS[ROOMS.indexOf(r)-1].id;}
+    else if(R.done&&R.skipped){t=C.label+', skipped (test)';em='Skipped (test).';}
+    else if(R.done){const s=scoreOf(id);t=C.label+', complete: '+s.t+' / 9';em='Complete: '+s.t+' of 9 points.';}
+    else if(R.first){t=C.label+', plan taught';em='In progress.';}
+    else if(n){t=C.label+', '+n+' of 4 answers classified';em='In progress.';}
+    else{t=C.label+', open';em='Open now.';}
+    txt.textContent=t;
+    el.classList.toggle('locked',r.locked);el.classList.toggle('done',!!R.done);el.classList.toggle('active',!r.locked&&!R.done);
+    br.classList.toggle('open',!r.locked);
+    let e=br.querySelector('em');if(!e){br.insertAdjacentHTML('beforeend','<em></em>');e=br.querySelector('em');}e.textContent=em;
+  });
+  const tgt=nextRoom();
+  $('enterBtn').textContent=(getRS(tgt.id).done?'Return to Room ':'Enter Room ')+tgt.id;
+  $('briefTask').textContent='Walk to the Room '+tgt.id+' door and go in, or use the button below.';
+}
+/* the room the briefing points to: the first open room not yet complete, or the last open one */
+function nextRoom(){const open=ROOMS.filter(r=>!r.locked);return open.find(r=>!getRS(r.id).done)||open[open.length-1];}
+function unlockRoom(r){
+  r.locked=false;if(r.redraw)r.redraw();
+  (doors[r.id]?doors[r.id].ps:[]).forEach(p=>{delete p.m.userData.locked;p.m.userData.door=r.id;});
+  if(!ROOMS.some(x=>x.locked)){$('skipBtn').disabled=true;$('skipBtn').textContent='All rooms open';}
 }
 
 /* ---------- phases (today / next day) ---------- */
@@ -583,7 +751,8 @@ const G={ok:typeof THREE!=='undefined'};
 const canvas=$('cv');
 let renderer,scene,camera,ray,ptr;
 const view={pos:null,tgt:null,yaw:0,pitch:0,dy:0,dp:0,fov:52};
-const anchors=[];   // head positions of the four named students
+const anchors=[];   // head positions of the four named students in the current room
+const ANCH={};
 let boardTex,boardCtx,deskItems=[],kidMeshes=[],selRing,tween=null;
 
 function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o||{}));}
@@ -622,27 +791,34 @@ function student(r,lx,lz,o){
   const shirt=mat(o.shirt),skin=mat(o.skin),hair=mat(o.hair),pants=mat(0x3b4a57);
   box(.34,.14,.36,pants,0,.53,.06,g);
   box(.12,.46,.13,pants,-.09,.24,.24,g);box(.12,.46,.13,pants,.09,.24,.24,g);
-  const torso=cyl(.16,.19,.62,shirt,0,.92,-.02,g);
-  const head=sph(.16,skin,0,1.42,0,g);
-  const h=sph(.17,hair,0,1.47,-.04,g);h.scale.set(1,.82,1);
-  if(o.long)box(.3,.32,.08,hair,0,1.27,-.13,g);
-  sph(.022,mat(0x1d2a33),-.055,1.43,.135,g);sph(.022,mat(0x1d2a33),.055,1.43,.135,g);
+  const dy=r.id==='C'?.14:r.id==='B'?.07:0;   // older learners sit taller
+  const torso=cyl(.16+dy*.2,.19+dy*.2,.62+dy,shirt,0,.92+dy/2,-.02,g);
+  const head=sph(.16,skin,0,1.42+dy,0,g);
+  const h=sph(.17,hair,0,1.47+dy,-.04,g);h.scale.set(1,o.short?.7:.82,1);
+  if(o.long)box(.3,.32,.08,hair,0,1.27+dy,-.13,g);
+  sph(.022,mat(0x1d2a33),-.055,1.43+dy,.135,g);sph(.022,mat(0x1d2a33),.055,1.43+dy,.135,g);
   [-1,1].forEach(s=>{const a=cyl(.045,.05,.34,shirt,s*.19,1.115,.16,g,10);a.rotation.x=1.92;sph(.05,skin,s*.17,1.08,.32,g);});
   // pencil today, crayon the next day, on the model's desk top (1.05 m)
+  if(r.id!=='A'){
+    box(.21,.004,.29,mat(0xf7f5ee),-.02,1.055,.42,g);   // worksheet
+    if(r.id==='C')cyl(.04,.035,.1,mat(o.mug||0x206582),.22,1.1,.36,g,12);   // coffee mug in the evening class
+    [torso,head,h].forEach(m=>{m.userData.kid=o.idx;m.userData.room=r.id;});pickRoots.push(g);
+    return {g,head,pos:new THREE.Vector3(w[0],1.66+dy,w[2])};
+  }
   const pencil=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,8),mat(0xe8a23a));pencil.rotation.z=Math.PI/2;pencil.position.set(0,1.065,.42);g.add(pencil);
   const ruler=box(.5,.008,.07,mat(0xf2d36b),0,1.058,.5,g);
   const crayon=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.24,8),mat(0x6a57d6));crayon.rotation.z=Math.PI/2;crayon.position.set(.04,1.068,.42);crayon.visible=false;g.add(crayon);
   deskItems.push({pencil,crayon});
-  [torso,head,h].forEach(m=>m.userData.kid=o.idx);
+  [torso,head,h].forEach(m=>{m.userData.kid=o.idx;m.userData.room=r.id;});
   pickRoots.push(g);
   return {g,head,pos:new THREE.Vector3(w[0],1.66,w[2])};
 }
-function teacher(r){
+function teacher(r,o){
   const w=L2W(r,3.45,0,-1.9);
   const t=new THREE.Group();t.position.set(w[0],0,w[2]);t.rotation.y=Math.PI;scene.add(t);
-  const tSkin=mat(0x8d5524),tTop=mat(0xcfaa65),tPants=mat(0x092f49);
+  const tSkin=mat(o.skin),tTop=mat(o.top),tPants=mat(0x092f49);
   box(.13,.8,.14,tPants,-.08,.4,0,t);box(.13,.8,.14,tPants,.08,.4,0,t);
-  cyl(.17,.2,.62,tTop,0,1.11,0,t);sph(.16,tSkin,0,1.58,0,t);const th=sph(.17,mat(0x1d1a17),0,1.64,-.04,t);th.scale.set(1,.85,1);
+  cyl(.17,.2,.62,tTop,0,1.11,0,t);sph(.16,tSkin,0,1.58,0,t);const th=sph(.17,mat(o.hair),0,1.64,-.04,t);th.scale.set(1,.85,1);
   [-1,1].forEach(s=>cyl(.05,.05,.55,tTop,s*.22,1.08,0,t,10));
 }
 function signs(r){
@@ -734,7 +910,7 @@ function setupDoors(hall){
       const l0=p.m.position.clone();
       const l1=par.worldToLocal(w0.clone().add(new THREE.Vector3(0,0,.71*dir)));
       const w1=par.worldToLocal(w0.clone());const delta=l1.sub(w1);
-      if(r.id==='A')p.m.userData.door=true;else if(r.locked)p.m.userData.locked=r.id;
+      if(!r.locked)p.m.userData.door=r.id;else p.m.userData.locked=r.id;
       return {m:p.m,l0,delta};
     });
     doors[r.id]={ps,open:0};
@@ -772,12 +948,16 @@ async function buildScene(){
   pickRoots.push(hall,roomA);
 
   // Room A: chalkboard, teacher and the class
-  const bd=textTex(1024,640,()=>{});boardTex=bd.tex;boardCtx=bd.ctx;
-  const bw=L2W(RA,3.71,1.93,.41);
-  const board=new THREE.Mesh(new THREE.PlaneGeometry(2.72,1.7),new THREE.MeshBasicMaterial({map:boardTex}));
-  board.position.set(bw[0],bw[1],bw[2]);board.rotation.y=Math.PI;scene.add(board);
-  setBoard('today');
-  teacher(RA);
+  ROOMS.forEach(r=>{
+    const bd=textTex(1024,640,()=>{});BOARDS[r.id]={tex:bd.tex,ctx:bd.ctx};
+    const bw=L2W(r,3.71,1.93,.41);
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(2.72,1.7),new THREE.MeshBasicMaterial({map:bd.tex}));
+    board.position.set(bw[0],bw[1],bw[2]);board.rotation.y=Math.PI;scene.add(board);
+  });
+  const keep=CUR;['A','B','C'].forEach(id=>{CUR=id;setBoard('today');});CUR=keep;
+  teacher(RA,{skin:0x8d5524,top:0xcfaa65,hair:0x1d1a17});
+  teacher(ROOMS[1],{skin:0xf1c27d,top:0x206582,hair:0x5a3a22});
+  teacher(ROOMS[2],{skin:0x6b3e1f,top:0x6a57d6,hair:0x1d1a17});
   const skins=[0xf1c27d,0xc68642,0xe0ac69,0x8d5524,0xffdbac,0xa86b3c];
   const shirts=[0x2b9c74,0xcfaa65,0x6a57d6,0x206582,0xc9463b,0x5d8aa8,0x8fbf9f,0xd98c5f];
   const hairs=[0x2a1d14,0x5a3a22,0x1d1a17,0x8a5a2b,0x3b2a1e];
@@ -789,6 +969,18 @@ async function buildScene(){
   named.forEach((n,i)=>{n.o.idx=i;const D=DESKS[n.d];const s=student(RA,D.x,D.z,n.o);anchors[i]=s.pos;kidMeshes.push(s);});
   let k=0;DESKS.forEach((D,di)=>{if(named.some(n=>n.d===di))return;k++;
     student(RA,D.x,D.z,{skin:skins[k%6],shirt:shirts[(k*3)%8],hair:hairs[k%5],long:k%2===0,idx:-1});});
+  ANCH.A=anchors.slice();
+  const CAST={
+    B:[{d:6,o:{skin:0xf1c27d,shirt:0x206582,hair:0x2a1d14}},{d:7,o:{skin:0xa86b3c,shirt:0xd98c5f,hair:0x1d1a17,long:true}},
+       {d:8,o:{skin:0xe0ac69,shirt:0x2b9c74,hair:0x3b2a1e}},{d:5,o:{skin:0xc68642,shirt:0xc9463b,hair:0x1d1a17,long:true}}],
+    C:[{d:6,o:{skin:0xe0ac69,shirt:0xc9463b,hair:0x3b2a1e,long:true,mug:0xcfaa65}},{d:7,o:{skin:0x8d5524,shirt:0x5d8aa8,hair:0x1d1a17,short:true}},
+       {d:8,o:{skin:0xffdbac,shirt:0x6a57d6,hair:0x1d1a17,long:true,mug:0x2b9c74}},{d:5,o:{skin:0xf1c27d,shirt:0x8fbf9f,hair:0x9a9a9a,short:true,mug:0xc9463b}}]};
+  ['B','C'].forEach((id,ri)=>{const r=ROOMS[ri+1];ANCH[id]=[];
+    CAST[id].forEach((n,i)=>{n.o.idx=i;const D=DESKS[n.d];ANCH[id].push(student(r,D.x,D.z,n.o).pos);});
+    let k=ri*3;DESKS.forEach((D,di)=>{if(CAST[id].some(n=>n.d===di))return;k++;
+      if(id==='C'&&k%3===0)return;   // a smaller evening class
+      student(r,D.x,D.z,{skin:skins[k%6],shirt:shirts[(k*5)%8],hair:id==='C'&&k%2?0x9a9a9a:hairs[k%5],long:k%2===0,short:id==='C'&&k%2===1,idx:-1});});
+  });
   selRing=new THREE.Mesh(new THREE.RingGeometry(.42,.5,40),new THREE.MeshBasicMaterial({color:0xcfaa65,side:THREE.DoubleSide}));
   selRing.rotation.x=-Math.PI/2;selRing.position.y=.012;selRing.visible=false;scene.add(selRing);
 
@@ -801,8 +993,11 @@ async function buildScene(){
     const s0=L2W(r,1.62,0,3.55),s1=L2W(r,3.7,0,2.35);OSEG.push([s0[0],s0[2],s1[0],s1[2],.14]);
   });
 }
+const BOARDS={};
 function setBoard(phase){
-  if(!boardCtx)return;const c=boardCtx,w=1024,h=640;
+  const B=BOARDS[CUR];if(!B)return;
+  if(CASES[CUR].board){CASES[CUR].board(B.ctx,1024,640,phase);B.tex.needsUpdate=true;return;}
+  const boardTex=B.tex,c=B.ctx,w=1024,h=640;
   c.fillStyle='#21382c';c.fillRect(0,0,w,h);
   c.globalAlpha=.06;for(let i=0;i<90;i++){c.fillStyle='#fff';c.fillRect(Math.random()*w,Math.random()*h,60+Math.random()*120,2);}c.globalAlpha=1;
   c.fillStyle='#f4f1e6';c.font='600 54px "DM Sans", Arial, sans-serif';c.textAlign='left';
@@ -816,11 +1011,11 @@ function setBoard(phase){
   else{c.fillStyle='#f0b45a';c.fillRect(x0,y0-44,6*u,28);}
   boardTex.needsUpdate=true;
 }
-function setDeskItems(phase){deskItems.forEach(d=>{d.pencil.visible=phase==='today';d.crayon.visible=phase!=='today';});}
+function setDeskItems(phase){if(CUR!=='A')return;deskItems.forEach(d=>{d.pencil.visible=phase==='today';d.crayon.visible=phase!=='today';});}
 
 /* ---------- camera ---------- */
 const HALL={pos:[60.5,1.62,-6.5],tgt:[61.0,1.4,3]};
-const ROOM={pos:L2W(RA,3.3,1.72,.6),tgt:L2W(RA,-2.5,.95,.3)};
+function roomCam(r){return {pos:L2W(r,3.3,1.72,.6),tgt:L2W(r,-2.5,.95,.3)};}
 function setView(p,t){
   view.pos=new THREE.Vector3(...p);view.tgt=new THREE.Vector3(...t);
   const d=view.tgt.clone().sub(view.pos);view.yaw=Math.atan2(d.x,d.z);view.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));
@@ -845,14 +1040,18 @@ function stepTween(now){
   if(u>=1){const d=tween.done;tween=null;d&&d();}
 }
 
-function enterRoom(after){
+function enterRoom(after,id){
   if(st.mode!=='hall')return;
+  const r=id?ROOMS.find(x=>x.id===id):nextRoom();if(!r||r.locked)return;
+  useRoom(r.id);
   st.mode='moving';$('hint').hidden=true;
   const finish=()=>arrive(after);
   if(!G.ok){st.mode='room';finish();return;}
-  const d=RA.door;
-  flyTo([curPos(),[60.5,1.62,d-1.6],[60.7,1.62,d],[62.3,1.62,d],[62.35,1.66,d+2.6],[62.9,1.7,d+5.4],ROOM.pos],
-        [curTgt(),[61.4,1.5,d],[64,1.5,d],[63,1.5,d+3],[63.2,1.4,d+7],[64.6,1.2,d+5],ROOM.tgt],reduceMotion?0:4200,finish);
+  const d=r.door,RC=roomCam(r);
+  // from far down the corridor, walk to the door first
+  const far=Math.abs(view.pos.z-d)>4?[[60.5,1.62,d-1.6]]:[];
+  flyTo([curPos(),...far,[60.7,1.62,d],[62.3,1.62,d],[62.35,1.66,d+2.6],[62.9,1.7,d+5.4],RC.pos],
+        [curTgt(),...far.map(()=>[61.4,1.5,d]),[64,1.5,d],[63,1.5,d+3],[63.2,1.4,d+7],[64.6,1.2,d+5],RC.tgt],reduceMotion?0:(far.length?4200:3400),finish);
 }
 /* arriving in Room A, by the automatic walk or on foot */
 function arrive(after){
@@ -904,11 +1103,9 @@ function walk(dt){
   if(st.mode==='hall'&&lk&&performance.now()-lockMsg>2500){lockMsg=performance.now();$('hint').textContent=lk.sign[0]+' is locked. It opens after the room before it.';}
   // crossing the doorway changes where you are
   const here=P.x>61.75?(ROOMS.find(r=>Math.abs(P.z-r.pz)<4)||{}).id:null;
-  if(st.mode==='hall'&&here==='A')arrive();
+  if(st.mode==='hall'&&here){useRoom(here);arrive();}
   else if(st.mode==='room'&&P.x<61.5)leaveOnFoot();
-  if(here!==st.where){st.where=here;
-    if(here==='B'||here==='C'){$('hint').textContent='Room '+here+': the task for this room is not built yet. Only the room itself can be checked.';}
-    else if(st.mode==='hall')updateHint();}
+  st.where=here;
 }
 function typing(e){const t=e.target;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
 document.addEventListener('keydown',e=>{
@@ -922,13 +1119,14 @@ function exitRoom(completed){
   clearTimeout(speakTimer);speaking=-1;spokeUpTo=-1;renderBalloons();$('caption').hidden=true;
   if(!G.ok){st.mode='hall';setStep(0);return;}
   st.mode='moving';$('hint').hidden=true;
-  const d=RA.door;
-  flyTo([curPos(),[62.9,1.7,d+4.6],[62.35,1.66,d+1.8],[62.2,1.62,d],[60.6,1.62,d],[60.5,1.62,d-2.2],HALL.pos],
-        [curTgt(),[62.4,1.5,d+1],[61,1.5,d],[58,1.5,d],[60.4,1.5,d-6],[60.8,1.45,d-8],HALL.tgt],3600,()=>{
+  const d=ROOMS.find(x=>x.id===CUR).door;
+  const endP=CUR==='A'?HALL.pos:[60.5,1.62,d-1.8],endT=CUR==='A'?HALL.tgt:[60.9,1.45,d+8];
+  flyTo([curPos(),[62.9,1.7,d+4.6],[62.35,1.66,d+1.8],[62.2,1.62,d],[60.6,1.62,d],[60.5,1.62,d-1.2],endP],
+        [curTgt(),[62.4,1.5,d+1],[61,1.5,d],[58,1.5,d],[60.4,1.5,d-6],[60.7,1.45,d+4],endT],3600,()=>{
           st.mode='hall';$('hint').hidden=false;updateHint();setStep(0);});
   if(tween)tween.exit=true;
 }
-$('enterBtn').addEventListener('click',()=>{if(st.mode==='hall'){resume();enterRoom();}else if(st.mode==='room')goStep(Math.max(1,st.maxStep));});
+$('enterBtn').addEventListener('click',()=>{if(st.mode==='hall'){resume();enterRoom(null,nextRoom().id);}else if(st.mode==='room')goStep(Math.max(1,st.maxStep));});
 
 /* place balloons over the students' heads */
 const tmp=G.ok?new THREE.Vector3():null;
@@ -952,7 +1150,7 @@ let drag=null;
 function pick(e){
   const r=canvas.getBoundingClientRect();ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;
   ray.setFromCamera(ptr,camera);const hits=ray.intersectObjects(pickRoots,true);
-  for(const h of hits){if(!h.object.visible||h.object.material&&h.object.material.transparent)continue;if(h.object.userData.door)return {door:true};if(h.object.userData.locked)return {locked:h.object.userData.locked};if(h.object.userData.kid!==undefined&&h.object.userData.kid>=0)return {kid:h.object.userData.kid};if(h.distance>0)return null;}
+  for(const h of hits){if(!h.object.visible||h.object.material&&h.object.material.transparent)continue;if(h.object.userData.door)return {door:h.object.userData.door};if(h.object.userData.locked)return {locked:h.object.userData.locked};if(h.object.userData.kid!==undefined&&h.object.userData.kid>=0){if(h.object.userData.room!==CUR)return null;return {kid:h.object.userData.kid};}if(h.distance>0)return null;}
   return null;
 }
 function onDown(e){canvas.focus({preventScroll:true});
@@ -974,9 +1172,9 @@ function updateHint(){
   const h=$('hint');if(st.mode==='moving')return;
   let t;
   if(st.mode==='hall'){
-    t=locked?'Walk with W A S D. Aim at the Room A door and click to go in. Tab opens the menu, Alt frees the mouse.':
-      lockable()?'Click the scene to look with the mouse. Tab or the Menu button opens the menu.':'Walk with W A S D, drag to look. Go through the Room A door, or select it. Menu shows the steps.';
-    if(st.done)t='Room A is complete. '+t;
+    t=locked?'Walk with W A S D. Aim at an open door and click to go in. Tab opens the menu, Alt frees the mouse.':
+      lockable()?'Click the scene to look with the mouse. Tab or the Menu button opens the menu.':'Walk with W A S D, drag to look. Go through an open door, or select it. Menu shows the steps.';
+    const nr=nextRoom();if(nr&&!getRS(nr.id).done&&nr.id!=='A')t='Room '+nr.id+' is open. '+t;
   }else{
     t=locked?'Aim at a student and click to read the answer. Tab opens the menu, Alt frees the mouse.':
       lockable()?'Click the scene to look with the mouse. Tab or the Menu button opens the menu.':'Walk with W A S D, drag to look. Select a speech balloon to read it. Menu shows the steps.';
@@ -988,7 +1186,7 @@ function centerHit(){const r=canvas.getBoundingClientRect();return pick({clientX
 function lockedClick(){
   if(st.mode==='moving')return;
   const h=centerHit();if(!h)return;
-  if(h.door&&st.mode==='hall'){enterRoom();return;}
+  if(h.door&&st.mode==='hall'){enterRoom(null,h.door);return;}
   if(h.kid!==undefined&&st.mode==='room'&&(st.step===1||st.step===3)&&spokeUpTo>=h.kid){
     selectKid(h.kid);
   }
@@ -996,7 +1194,7 @@ function lockedClick(){
 function hotTarget(now){
   if(!locked||now-hotT<100)return;hotT=now;
   const h=st.mode==='moving'?null:centerHit();let lbl='';
-  if(h&&h.door&&st.mode==='hall')lbl='Enter Room A';
+  if(h&&h.door&&st.mode==='hall')lbl='Enter Room '+h.door;
   else if(h&&h.locked&&st.mode==='hall')lbl='Room '+h.locked+' is locked';
   else if(h&&h.kid!==undefined&&st.mode==='room'&&spokeUpTo>=h.kid)lbl=KIDS[h.kid].name;
   $('cross').classList.toggle('hot',!!lbl);$('crossLbl').textContent=lbl;
@@ -1018,7 +1216,7 @@ document.addEventListener('mousemove',e=>{
 function onUp(e){
   if(!drag)return;const moved=drag.moved;drag=null;if(moved)return;
   const h=pick(e);if(!h)return;
-  if(h.door&&st.mode==='hall'){canvas.classList.remove('door');enterRoom();}
+  if(h.door&&st.mode==='hall'){canvas.classList.remove('door');enterRoom(null,h.door);}
   else if(h.kid!==undefined&&st.mode==='room'&&(st.step===1||st.step===3)&&spokeUpTo>=h.kid)selectKid(h.kid);
 }
 function onKey(e){
@@ -1028,7 +1226,7 @@ function onKey(e){
   else if(k==='Enter'&&st.mode==='hall')enterRoom();else used=false;
   if(used)e.preventDefault();
 }
-$('viewBtn').addEventListener('click',()=>{if(st.mode!=='moving'){if(st.mode==='room')setView(ROOM.pos,ROOM.tgt);else setView(HALL.pos,HALL.tgt);}resume();});
+$('viewBtn').addEventListener('click',()=>{if(st.mode!=='moving'){if(st.mode==='room'){const c=roomCam(ROOMS.find(x=>x.id===CUR));setView(c.pos,c.tgt);}else setView(HALL.pos,HALL.tgt);}resume();});
 
 function resize(){
   if(!G.ok)return;const r=canvas.parentElement.getBoundingClientRect();
@@ -1074,7 +1272,7 @@ $('resetBtn').addEventListener('click',()=>location.reload());
 window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
 
 /* ---------- boot ---------- */
-fitHeight();renderKids();renderDecide();setStep(0);updateHint();
+fitHeight();renderKids();renderDecide();setStep(0);updateHint();updateCase();
 if(G.ok&&typeof THREE.GLTFLoader==='undefined')G.ok=false;
 if(G.ok){
   buildScene().then(()=>{$('loading').hidden=true;}).catch(err=>{console.error(err);
