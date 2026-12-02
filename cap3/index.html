@@ -1042,9 +1042,8 @@ function fixHallMaterials(hall){
 }
 
 /* The long bank of exterior windows faces west (decreasing world X). */
-function buildSchoolGarden(){
-  // Batch repeated shapes so the whole garden adds only three draw calls.
-  const blocks=[], branches=[], leaves=[];
+function buildSchoolGarden(pack){
+  const blocks=[];
   function part(batch,x,y,z,w,h,d,color,rotation=0){
     batch.push({x,y,z,w,h,d,color,rotation});
   }
@@ -1057,32 +1056,12 @@ function buildSchoolGarden(){
     }
     part(blocks,x-.25,.85,z,.08,.2,1.8,0xb38158);
   }
-  function tree(x,z,h,i){
-    const greens=[0x63905f,0x769851,0x547e62,0x83a362];
-    part(branches,x,h*.28,z,h*.044,h*.56,h*.044,0x816951);
-    for(let j=0;j<4;j++){
-      const angle=i+j*2.4, spread=j===3?0:h*.14;
-      part(leaves,x+Math.cos(angle)*spread,h*(j===3?.83:.65),
-        z+Math.sin(angle)*spread,h*.26,h*.24,h*.23,greens[(i+j)%4],angle);
-    }
-    part(leaves,x,.012,z,h*.36,.016,h*.29,0x84996e,i);
-  }
   part(blocks,35,-.19,16,252,.3,256,0x9daf81);
   part(blocks,54,-.027,16,2.1,.04,112,0xdbcdb1);
   for(const z of [-12,12,36]){
     part(blocks,40,-.025,z,26,.045,1.65,0xdbcdb1);
     bench(52.4,z+2);
   }
-  for(let i=0;i<18;i++){
-    const z=-40+i*6.8;
-    tree(46+2*Math.sin(i*2.3),z,4.3+1.2*Math.cos(i*1.8),i);
-    tree(26+4*Math.cos(i),z+3,6.3+Math.sin(i*2),i+1);
-  }
-  // A low hedge borders the path and screens the unfinished edges of the imported wing.
-  for(let i=0;i<38;i++)
-    part(leaves,50+.18*Math.cos(i),.64,-38+i*2.9,1.05,.94,1.92,0x739163,i*.15);
-  for(let i=0;i<14;i++)
-    part(leaves,-8+5*Math.cos(i),-.9,-75+i*14,11+i%3,4+i%4,13,0x8fa993,i);
   function batch(shapes,geometry){
     const mesh=new THREE.InstancedMesh(geometry,mat(0xffffff),shapes.length);
     const transform=new THREE.Object3D();
@@ -1097,8 +1076,56 @@ function buildSchoolGarden(){
     scene.add(mesh);
   }
   batch(blocks,new THREE.BoxGeometry(1,1,1));
-  batch(branches,new THREE.CylinderGeometry(.7,1,1,8));
-  batch(leaves,new THREE.IcosahedronGeometry(1,1));
+  if(pack)plantGarden(pack);
+}
+
+function plantGarden(pack){
+  const trees=['tree020','tree017','tree014','tree010','tree015'];
+  const shrubs=['bush005','bush001','bush007','bush008'];
+  const planting=new Map();
+  function plant(name,x,z,height,angle){
+    if(!planting.has(name))planting.set(name,[]);
+    planting.get(name).push({x,z,height,angle});
+  }
+  for(let i=0;i<18;i++){
+    const z=-40+i*6.8;
+    plant(trees[i%5],46+2*Math.sin(i*2.3),z,4.3+1.2*Math.cos(i*1.8),i*2.4);
+    plant(trees[(i+2)%5],26+4*Math.cos(i),z+3,6.3+Math.sin(i*2),i*.87);
+  }
+  for(let i=0;i<58;i++){
+    const z=-38+i*1.9;
+    if([-12,12,36].every(crossing=>Math.abs(crossing-z)>1.8))
+      plant(shrubs[i%4],50+.18*Math.cos(i),z,1.25+.15*Math.sin(i),i*1.7);
+  }
+  for(let i=0;i<28;i++)
+    plant(trees[(i+3)%5],-8+5*Math.cos(i),-75+i*7,7+i%4,i*1.4);
+
+  // Each specimen has its own orientation and offset in the original display grid.
+  pack.updateMatrixWorld(true);
+  for(const [name,locations] of planting){
+    const specimen=pack.getObjectByName(name);
+    const bounds=new THREE.Box3();
+    const parts=specimen.children.map(mesh=>{
+      const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+      geometry.computeBoundingBox();
+      bounds.union(geometry.boundingBox);
+      return {geometry,material:mesh.material};
+    });
+    const center=bounds.getCenter(new THREE.Vector3());
+    for(const {geometry,material} of parts){
+      geometry.translate(-center.x,-bounds.min.y,-center.z);
+      const batch=new THREE.InstancedMesh(geometry,material,locations.length);
+      const transform=new THREE.Object3D();
+      locations.forEach(({x,z,height,angle},i)=>{
+        transform.position.set(x,-.04,z);
+        transform.scale.setScalar(height/(bounds.max.y-bounds.min.y));
+        transform.rotation.y=angle;
+        transform.updateMatrix();
+        batch.setMatrixAt(i,transform.matrix);
+      });
+      scene.add(batch);
+    }
+  }
 }
 
 async function buildScene(){
@@ -1114,9 +1141,10 @@ async function buildScene(){
 
   const PNAMES=['casual_female','casual_male','casual2_female','casual2_male','casual3_female','casual3_male','chef_female','worker_male','suit_female','suit_male','casual_bald','oldclassy_female','oldclassy_male'];
   const loadPerson=n=>new Promise((res,rej)=>new THREE.GLTFLoader().load(MODEL_BASE+'people/'+n+'.glb',g=>{PEOPLE[n]=g;res();},undefined,rej));
-  const [hall,proto]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),...PNAMES.map(loadPerson)]);
+  const vegetation=loadGLB(MODEL_BASE+'simple_low_poly_trees_and_bushes.glb').catch(error=>{console.warn('Garden vegetation could not load.',error);return null;});
+  const [hall,proto,pack]=await Promise.all([loadGLB(MODEL_BASE+'hallway.glb'),loadGLB(MODEL_BASE+'classroom.glb'),vegetation,...PNAMES.map(loadPerson)]);
   fixHallMaterials(hall);scene.add(hall);
-  buildSchoolGarden();
+  buildSchoolGarden(pack);
   openClassroomWall(proto);
   const roomA=placeRoom(proto,ROOMS[0],0);placeRoom(proto,ROOMS[1],1);placeRoom(proto,ROOMS[2],2);
   setupDoors(hall);
