@@ -271,11 +271,11 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outl
         <h3 tabindex="-1">What the score could not show</h3>
         <table class="zones" id="zoneTable"></table>
         <p class="small">These are observations on these tasks under this support, not fixed measures of ability.</p>
-        <h5>1. What did the quiz done alone hide?</h5>
+        <h5>1. Which conclusion is best supported by the quiz and the probes?</h5>
         <div id="q1"></div>
-        <h5>2. Tomorrow, for Jonah</h5>
+        <h5>2. Which teaching plan is best supported for Jonah?</h5>
         <div id="q2"></div>
-        <h5>3. Tomorrow, for Amara</h5>
+        <h5>3. Which teaching plan is best supported for Amara?</h5>
         <div id="q3"></div>
         <div class="note" id="summary" role="status" aria-live="polite" hidden></div>
       </section>
@@ -438,18 +438,18 @@ $('toPlan').addEventListener('click',()=>{if(ORDER.some(o=>!st.probe[o.kid][o.it
 
 /* ---------- step 3 ---------- */
 const Q={
-  q1:[{t:'Nothing important: 1 of 3 for both means they are at the same level.',ok:false,fb:'The score shows only what each student demonstrated independently on these tasks. It does not reveal what each can do with support.'},
-      {t:'How each responded to support: Jonah solved both missed items with light prompts; Amara solved figure 10 with a worked example but did not demonstrate understanding of the rule.',ok:true,fb:'Yes. Assisted performance showed two different zones behind the same score, which is why the chapter says assessment cannot stop at independent performance.'},
-      {t:'That Amara is a year behind and should wait until she is older.',ok:false,fb:'That reads the result as a fixed label. Amara solved figure 10 with a worked example: something is maturing right now, and waiting would miss it.'},
-      {t:'That Jonah did not try hard on the quiz.',ok:false,fb:'Nothing in the case points to effort. Jonah needed one open question to organise what he already knew.'}],
-  q2:[{t:'A step-by-step worksheet that walks him through every figure.',ok:false,fb:'Too much support: Jonah reasoned through figure 10 with one open question and the rule with a focused cue. A full script would take over thinking he has already demonstrated with limited support.'},
-      {t:'A similar new pattern: try its rule independently; if he stalls, start with an open question and use a focused cue only if needed.',ok:true,fb:'Yes. A similar new task checks whether the reasoning transfers. Start with the lightest support, increase it only if needed, and withdraw it as he takes over. The probe showed that a focused cue helped with the rule.'},
-      {t:'Memorise “2n + 1” and practise substituting numbers.',ok:false,fb:'Memorising a rule he has just reasoned out turns understanding into copying.'},
-      {t:'More practice building figure 4, without introducing a more challenging task.',ok:false,fb:'He already built figure 4 independently. Repeating only that task would not address the next learning need revealed by the probe.'}],
-  q3:[{t:'Give her the rule “2n + 1” to memorise, so she can catch up with Jonah.',ok:false,fb:'She copied the rule yesterday and could not say why it works. Memorising it would not change that.'},
-      {t:'More problems like figure 10: begin with a worked example and reduce the support as her reasoning improves; revisit the general rule when there is new evidence.',ok:true,fb:'Yes. The worked example enabled her to reason about figure 10. Offer a similar task, fade support in response to her performance, and probe the rule again when there is evidence of readiness.'},
-      {t:'The same rule task as Jonah, with a demonstration so she can follow.',ok:false,fb:'She did not demonstrate understanding of the rule under the prompts used. Giving both students the same rule task ignores that evidence; it does not mean she can never learn it with different mediation.'},
-      {t:'Go back to repeating figure 4 until she is older or seems ready.',ok:false,fb:'She already builds figure 4 alone. Waiting until she is “ready” misses the moment when mediation is most productive.'}]};
+  q1:[{t:'The students differ mainly in counting accuracy; their capacity to generalize the pattern is comparable once they receive appropriate prompts.',ok:false,fb:'The probes show a difference in generalization too: Jonah reasoned out the rule with a focused cue, while Amara could copy it but could not explain it.'},
+      {t:'Both students can solve the missed tasks with assistance; the main difference is the amount of support needed to reach the solution.',ok:false,fb:'Amara reasoned through figure 10 with a worked example, but the general rule was not demonstrated even with the support used in this probe.'},
+      {t:'The students differ in the support they need and in which missed tasks they can currently solve with the assistance provided.',ok:true,fb:'Yes. Their equal independent scores concealed differences in their responses to graduated support. These observations guide differentiated teaching.'},
+      {t:'The students are best distinguished by their independent errors; the amount of support they receive adds little information for instructional planning.',ok:false,fb:'Their independent errors are informative, but the probes reveal what each student can do with support and what teaching might be productive next.'}],
+  q2:[{t:'Give Jonah a new pattern; let him formulate its rule independently first, adding an open question or focused cue as needed.',ok:true,fb:'Yes. A similar new task checks whether the reasoning transfers. Begin with independent performance, add the lightest effective support if needed, and withdraw it as he takes over.'},
+      {t:'Give Jonah a new pattern; model its rule first, then ask him to explain the model and apply the same reasoning independently.',ok:false,fb:'A model can be useful, but starting with one may supply reasoning Jonah could already do. The probe suggests that lighter support is a better starting point.'},
+      {t:'Give Jonah a new pattern; provide a focused cue from the outset, then gradually reduce the cue as he formulates its rule.',ok:false,fb:'A focused cue worked in the probe, but providing it before Jonah tries independently may over-scaffold a similar task. Check first whether the cue is still needed.'},
+      {t:'Give Jonah a new pattern; have him calculate several figures independently before introducing a rule once his calculations become consistently accurate.',ok:false,fb:'Independent calculation is valuable, but the probe already shows that generalization is within reach with light support. Delaying the rule misses an opportunity to extend his reasoning.'}],
+  q3:[{t:'Give Amara similar figure-counting tasks; begin with open questions, move to focused cues if needed, and defer worked examples until later lessons.',ok:false,fb:'Light prompts alone did not help Amara solve figure 10 in the probe. A worked example supported her reasoning. Adjust support to her response rather than postponing the effective help.'},
+      {t:'Give Amara a new pattern; model its general rule and gradually remove parts of the model as she reproduces the rule accurately.',ok:false,fb:'Accurate reproduction is not evidence of understanding. In the probe she copied the rule but could not explain it. Check reasoning before treating reproduction as progress toward independence.'},
+      {t:'Give Amara smaller patterns; consolidate independent construction across several examples before returning to figure-counting tasks that may require a worked example.',ok:false,fb:'She already built figure 4 alone and reasoned through figure 10 with a worked example. Staying with simpler construction would delay work on a task currently reachable with support.'},
+      {t:'Give Amara similar figure-counting tasks; start with a worked example, fade support as she progresses, and reassess readiness for a general rule.',ok:true,fb:'Yes. The worked example enabled her to reason about figure 10. Offer a similar task, fade support in response to her performance, and probe generalization again when new evidence warrants it.'}]};
 function zoneTag(k,i){const p=st.probe[k][i];
   if(i==='T1')return '<span class="tag a">Alone</span>';
   if(p.result==='miss')return '<span class="tag n">Not yet</span>';
@@ -595,10 +595,32 @@ function room(){
   [[-5.1,0xc9463b],[-4.6,0x2b9c74],[-4.1,0x6a57d6]].forEach(([x,c])=>box(.38,.22,.3,mat(c),x,1.02,-2.3));
   cyl(.16,.12,.35,mat(0xb98a5e),4.6,.18,-2.2);const pl=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,0),mat(0x3f8f5a,{flatShading:true}));pl.position.set(4.6,.7,-2.2);scene.add(pl);
 }
+/* Both published GLBs share the same Face primitive (454 vertices).
+   The two eye components end at y=2.646669; the two eyebrow components
+   begin at y=2.673929, in the original, unposed mesh. The gap allows us
+   to tint only the brows, without replacing or editing the GLB files. */
+function tintEyebrows(m,k){
+  const pos=m.geometry.getAttribute('position');
+  if(!pos || pos.count!==454 || !m.material.color)return;
+  const colors=new Float32Array(pos.count*3),eye=m.material.color.clone(),brow=lin(k.hair);
+  let brows=0;
+  for(let i=0;i<pos.count;i++){
+    const isBrow=pos.getY(i)>2.66,c=isBrow?brow:eye;
+    if(isBrow)brows++;
+    colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+  }
+  // Safety check: the verified models have 224 eyebrow and 230 eye vertices.
+  // If a different model is substituted, leave its face untouched.
+  if(brows!==224)return;
+  m.geometry=m.geometry.clone();
+  m.geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  m.material.color.setRGB(1,1,1);m.material.vertexColors=true;m.material.needsUpdate=true;
+}
 function dress(obj,k){
   obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();const n=m.material.name;
     if(n==='Skin')m.material.color.copy(lin(k.skin));else if(n==='Hair')m.material.color.copy(lin(k.hair));
     else if(n==='Shirt')m.material.color.copy(lin(k.shirt));else if(n==='Pants')m.material.color.copy(lin(k.pants));
+    else if(n==='Face')tintEyebrows(m,k);
     m.frustumCulled=false;});
 }
 function loadGLB(url){return new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));}
