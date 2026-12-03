@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Same Score, Different Zones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* identity shared with the Production Architecture Lab */
+  --gold:#cfaa65; --label:#206582; --title:#092f49; --text:#33444f; --muted:#677884;
+  --line:#d9e6ea; --line2:#cbdce1; --tile:#eef4f5; --item:#f8fbfb;
+  --primary:#104f6d; --primary-h:#0b3d55; --bad:#c9463b; --bad-bg:#fcf0ee; --ok:#2b9c74; --ok-bg:#ecf7f2;
+  --alone:#2b9c74; --help:#cfaa65; --notyet:#8a99a3;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:"DM Sans",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55}
+[hidden]{display:none!important}
+
+/* the whole element is one card, with the gold edge around all of it */
+.lab{max-width:1240px;margin:0 auto;height:var(--appH,680px);display:flex;flex-direction:column;
+  background:#fff;border:1.5px solid var(--gold);border-top-width:4px;border-radius:16px;padding:16px 20px 18px}
+.head{display:grid;grid-template-columns:1fr auto;gap:0 24px;align-items:start;margin-bottom:12px;flex:none}
+.kicker{display:block;font-size:.76rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:4px}
+.head h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.2;margin:0 0 6px;color:var(--title)}
+.head .q{grid-column:1/-1;margin:0;max-width:98ch;font-size:.92rem}
+.head .note-ill{grid-column:1/-1;margin:2px 0 0;font-size:.78rem;color:var(--muted)}
+.reset{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:7px 15px;cursor:pointer}
+.reset:hover{border-color:var(--primary);background:var(--tile)}
+
+.stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+.viewport{position:relative;min-height:0;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#eef2f1}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv:active{cursor:grabbing}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
+.views{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:6}
+.views button{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.views button:hover{border-color:var(--primary);background:var(--tile)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:.74rem;color:var(--muted);background:#ffffffd9;padding:3px 10px;border-radius:999px;pointer-events:none;z-index:6}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#eef2f1;color:var(--title);font-weight:600;font-size:.9rem;z-index:8}
+.fallback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,86%);text-align:center;color:var(--title);font-size:.9rem;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:16px 18px;z-index:8}
+.caption{position:absolute;left:12px;top:10px;max-width:min(64%,470px);background:#fff;border:1px solid var(--line2);border-left:3px solid var(--gold);
+  border-radius:10px;padding:8px 12px;font-size:.84rem;box-shadow:0 2px 6px #092f4914;z-index:5}
+.caption b{color:var(--title)}
+.legend{position:absolute;right:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;background:#ffffffe6;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:.72rem;font-weight:600;color:var(--title);z-index:5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* speech balloons */
+.balloons{position:absolute;inset:0;pointer-events:none;z-index:4}
+.bal{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:var(--text);border:1.5px solid var(--line2);border-radius:14px;
+  padding:7px 11px;font-size:.8rem;line-height:1.38;box-shadow:0 3px 10px #092f491f;width:230px;margin-top:-10px}
+.bal::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:#fff;border-right:1.5px solid var(--line2);border-bottom:1.5px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
+.bal b{display:block;color:var(--title);font-size:.78rem}
+.bal.win{border-color:var(--ok)}.bal.win::after{border-color:var(--ok)}
+.bal .dots{display:inline-flex;gap:3px}
+.bal .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}
+.bal .dots i:nth-child(2){animation-delay:.15s}.bal .dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.steps{display:flex;gap:4px;background:var(--tile);padding:4px;border-radius:10px;flex:none}
+.steps button{flex:1;font:inherit;font-size:.8rem;font-weight:700;line-height:1.2;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 4px;cursor:pointer}
+.steps button .n{margin-right:4px}
+.steps button[aria-selected="true"]{background:#fff;color:var(--title);border-color:var(--line2)}
+.steps button[aria-disabled="true"]{cursor:not-allowed;opacity:.5}
+.steps button.done .n::after{content:"✓";color:var(--ok);margin-left:3px}
+.step{padding:14px 4px 6px 0;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.step h3{font-family:var(--serif);font-weight:700;font-size:1.15rem;margin:0 0 6px;line-height:1.25;color:var(--title)}
+.step h5{margin:14px 0 6px;font-size:.84rem;color:var(--title)}
+.step p{margin:0 0 10px;font-size:.88rem}
+.step p.task{color:var(--title);font-weight:600}
+.act{display:block;width:100%;font:inherit;font-size:.86rem;font-weight:700;border:0;border-radius:8px;padding:11px 18px;background:var(--primary);color:#fff;cursor:pointer;margin:4px 0 10px}
+.act:hover{background:var(--primary-h)}
+.act:disabled{background:var(--line2);color:var(--muted);cursor:not-allowed}
+.link{font:inherit;font-size:.78rem;font-weight:700;color:var(--label);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.note{background:var(--item);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin:4px 0 10px;font-size:.86rem}
+.note p{margin:0 0 6px;font-size:.86rem}.note p:last-child{margin:0}
+.note strong{color:var(--title)}
+.note.good{background:var(--ok-bg);border-color:#bfe3d3}
+.note.weak{background:var(--bad-bg);border-color:#efcdc8}
+.note.warn{background:#fbf5e8;border-color:#ecdcb6;border-left:3px solid var(--gold)}
+.small{font-size:.78rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{font:inherit;font-size:.8rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.chip:hover{border-color:var(--primary);background:var(--tile)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip .st{font-weight:600;opacity:.8;margin-left:4px}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff}
+.sc b{display:block;color:var(--title);font-size:.86rem}
+.sc .big{font-family:var(--serif);font-size:1.4rem;color:var(--title);line-height:1.2}
+.sc ul{margin:4px 0 0;padding-left:16px;font-size:.76rem;color:var(--muted)}
+.rungs{list-style:none;margin:0 0 10px;padding:0}
+.rung{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 12px;margin:0 0 7px;cursor:pointer}
+.rung:hover{border-color:var(--primary)}
+.rung:disabled{cursor:default;opacity:.55}
+.rung .lv{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tile);color:var(--label);font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center}
+.rung .tx{font-size:.84rem;line-height:1.4}
+.rung .tx b{display:block;font-size:.76rem;color:var(--label);letter-spacing:.03em}
+.rung.used{background:var(--item)}
+.rung.used .lv{background:var(--line2);color:var(--title)}
+.rung.hit{border-color:var(--ok);opacity:1}
+.rung.hit .lv{background:var(--ok);color:#fff}
+.log{border-left:3px solid var(--line2);padding:2px 0 2px 10px;margin:0 0 10px}
+.log p{margin:0 0 6px;font-size:.82rem}
+.log .you{color:var(--muted)}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:.86rem;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:10px 13px;margin:0 0 8px;cursor:pointer}
+.opt:hover{border-color:var(--primary)}
+.opt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:var(--tile)}
+.opt:disabled{cursor:default}
+.zones{width:100%;border-collapse:collapse;font-size:.82rem;margin:0 0 10px}
+.zones th,.zones td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.zones th{font-size:.76rem;color:var(--muted);font-weight:600}
+.zones td b{color:var(--title)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.tag.a{background:#e3f3ec;color:#1e7a5a}.tag.h{background:#f8eedb;color:#8a6a2a}.tag.n{background:#eceff1;color:#56636c}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.stage.fs-on{background:#fbfcfc;padding:16px;width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
+.stage.fs-fallback{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100vh;height:100dvh}
+@media (max-height:700px) and (min-width:861px){ .head .q,.head .note-ill{display:none} }
+@media (max-width:860px){
+  .lab{padding:10px 10px 12px;border-radius:14px}
+  .stage,.stage.fs-on{grid-template-columns:1fr;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+  .head{margin-bottom:8px}.head h2{font-size:1.12rem;margin:0}
+  .head .q,.head .note-ill,.hint{display:none}
+  .views button{padding:5px 10px;font-size:.72rem}
+  .caption{max-width:calc(100% - 20px);font-size:.74rem;top:auto;bottom:8px;left:8px}
+  .legend{display:none}
+  .bal{width:170px;font-size:.72rem}
+  .steps button{padding:6px 2px;font-size:.72rem}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<div class="lab" id="lab">
+  <header class="head">
+    <div><span class="kicker">Chapter 4 Lab · The zone of proximal development</span>
+    <h2>Same Score, Different Zones</h2></div>
+    <button class="reset" id="resetBtn" type="button">Start over</button>
+    <p class="q">Two students get the same score on a quiz done alone. Work with each of them, one prompt at a time, and find out what the score could not show.</p>
+    <p class="note-ill">Fictional case. The students, their answers and the outcomes are illustrative.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="viewport" id="viewport">
+      <canvas id="cv" tabindex="0" aria-label="Three-dimensional scene of two students at their desks, each surrounded by three rings: alone, with help, not yet. Drag or use the arrow keys to turn the view."></canvas>
+      <div class="balloons" id="balloons"></div>
+      <div class="caption" id="caption" hidden></div>
+      <div class="views" role="group" aria-label="View controls">
+        <button type="button" id="viewBtn">Reset view</button>
+        <button type="button" id="fsBtn" aria-pressed="false">Full screen</button>
+      </div>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--alone)"></i>Alone</span><span><i style="background:var(--help)"></i>With help (further out = more help)</span><span><i style="background:var(--notyet)"></i>Not yet</span></div>
+      <div class="hint" id="hint">Drag to turn the view.</div>
+      <div class="loading" id="loading">Loading the room…</div>
+      <div class="fallback" id="fallback" hidden>The 3D scene could not start in this browser. Every step works in the panel, and all the answers appear there.</div>
+    </div>
+
+    <aside class="panel">
+      <div class="steps" role="tablist" aria-label="Lab steps">
+        <button role="tab" id="tab0" aria-controls="step0" aria-selected="true"><span class="n">1</span>Alone</button>
+        <button role="tab" id="tab1" aria-controls="step1" aria-selected="false" aria-disabled="true"><span class="n">2</span>Probe</button>
+        <button role="tab" id="tab2" aria-controls="step2" aria-selected="false" aria-disabled="true"><span class="n">3</span>Plan</button>
+      </div>
+
+      <!-- STEP 1: the quiz done alone -->
+      <section class="step" id="step0" role="tabpanel" aria-labelledby="tab0">
+        <h3>A quiz, done alone</h3>
+        <p>In a Grade 5 math club, Jonah and Amara work on a growing pattern. Figure 1 has 3 blocks, figure 2 has 5, figure 3 has 7: each figure is an L with one more block up and one more across.</p>
+        <p class="small">The quiz: (1) build figure 4; (2) how many blocks does figure 10 have? (3) write a rule for any figure.</p>
+        <button class="act" id="quizBtn" type="button" disabled>Run the quiz</button>
+        <div id="quizOut" hidden>
+          <div class="scores">
+            <div class="sc"><b>Jonah</b><span class="big">1 of 3</span><ul><li>Figure 4: built correctly</li><li>Figure 10: “18”</li><li>Rule: no answer</li></ul></div>
+            <div class="sc"><b>Amara</b><span class="big">1 of 3</span><ul><li>Figure 4: built correctly</li><li>Figure 10: “13”</li><li>Rule: no answer</li></ul></div>
+          </div>
+          <p class="task">Same score. Should they get the same teaching tomorrow?</p>
+          <div class="chips" id="predict" role="group" aria-label="Your prediction">
+            <button class="chip" type="button" data-p="0">Yes, same score</button>
+            <button class="chip" type="button" data-p="1">No</button>
+            <button class="chip" type="button" data-p="2">Can’t tell yet</button>
+          </div>
+          <div class="note" id="predictNote" hidden><p>Noted. You will come back to this prediction at the end. For now, the quiz tells you only what each student does <strong>alone</strong>: in the scene, figure 4 sits in the green ring for both, and the other two tasks are still unknown.</p></div>
+          <button class="act" id="toProbe" type="button" hidden>Work with each student</button>
+        </div>
+      </section>
+
+      <!-- STEP 2: probing with graduated prompts -->
+      <section class="step" id="step1" role="tabpanel" aria-labelledby="tab1" hidden>
+        <h3>Find each student’s zone</h3>
+        <p>Work on the two items they missed. Give one prompt at a time and stop as soon as the student succeeds. The lightest prompt that works shows where the task sits in that student’s zone.</p>
+        <div class="chips" id="pickKid" role="group" aria-label="Student"></div>
+        <div class="chips" id="pickItem" role="group" aria-label="Item"></div>
+        <ul class="rungs" id="rungs"></ul>
+        <div class="log" id="log" hidden></div>
+        <div class="note" id="probeNote" hidden></div>
+        <button class="link" id="redoBtn" type="button" hidden>Probe this item again, from the lightest prompt</button>
+        <p class="small" id="probeLeft"></p>
+        <button class="act" id="toPlan" type="button" hidden>Read the zones and plan tomorrow</button>
+      </section>
+
+      <!-- STEP 3: read the zones and plan -->
+      <section class="step" id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
+        <h3>What the score could not show</h3>
+        <table class="zones" id="zoneTable"></table>
+        <h5>1. What did the quiz done alone hide?</h5>
+        <div id="q1"></div>
+        <h5>2. Tomorrow, for Jonah</h5>
+        <div id="q2"></div>
+        <h5>3. Tomorrow, for Amara</h5>
+        <div id="q3"></div>
+        <div class="note" id="summary" hidden></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODEL_BASE='models/';
+
+/* ---------- content ---------- */
+const KIDS=[
+  {id:'J',name:'Jonah',model:'casual_male',x:-1.72,side:-1,skin:0xc68642,shirt:0x206582,pants:0x3b4a57,hair:0x1d1a17},
+  {id:'A',name:'Amara',model:'casual2_female',x:1.72,side:1,skin:0x8d5524,shirt:0xc9463b,pants:0x3b4a57,hair:0x1d1a17}];
+const ITEMS=[{id:'T1',name:'Figure 4'},{id:'T2',name:'Figure 10'},{id:'T3',name:'Rule'}];
+const RUNGS=['Open question','Focused cue','Worked example','Demonstration'];
+const PROMPTS={
+  T2:['What changes from one figure to the next?',
+      'Look at figure 3. How many blocks go up, and how many go across?',
+      'Watch: figure 5 is the corner, 5 up and 5 across, so 11. Now you do figure 6.',
+      'Let me build figure 10, and we’ll count it together.'],
+  T3:['Is there a way to know any figure without building it?',
+      'Figure 10 was 10 up, 10 across and a corner. What would figure n have?',
+      'Watch: figure 5 is 5 + 5 + 1. Write figure n the same way.',
+      'I’ll write the rule and explain it: 2n + 1.']};
+/* the lightest prompt that works for each student and item (5 = not even with a demonstration) */
+const NEED={J:{T2:0,T3:1},A:{T2:2,T3:5}};
+const SAY={
+  J:{T2:['Each one gets one more on top and one more on the side. So figure 10 is the corner, 10 up and 10 across: 21!',
+         'Three up, three across, and the corner. So figure 10 is 10, 10 and the corner: 21.',
+         'Figure 6 is 13. So figure 10 is 21.',
+         '(watches you build it) 21. OK.'],
+     T3:['It goes up by 2 each time? I don’t know how to write that as a rule.',
+         'n up, n across, plus the corner. So it’s 2n + 1!',
+         'n + n + 1. So 2n + 1.',
+         '(copies it) 2n + 1.']},
+  A:{T2:['It gets bigger each time?',
+         'Three up, three across, and the corner… but I can’t build ten of them.',
+         'Figure 6: the corner, 6 up, 6 across, 13. So figure 10 is the corner, 10 and 10: 21!',
+         '(watches you build it) 21.'],
+     T3:['A rule? Like… add 2?',
+         'n up and n across… I don’t know how to write it with n.',
+         'So figure n is… n plus n? Where does the corner go?',
+         '(copies it) 2n + 1. …Why is it plus one again?']}};
+const QUIZ=[['I built figure 4: nine blocks.','I built figure 4. Nine!'],
+            ['Figure 10… I’d have to build them all. 18?','I kept adding 2 but lost count. 13?'],
+            ['I don’t know how to write a rule.','(leaves it blank)']];
+
+/* ---------- state ---------- */
+const st={step:0,maxStep:0,quiz:false,pred:null,kid:'J',item:'T2',
+  probe:{J:{T2:null,T3:null},A:{T2:null,T3:null}},answers:{}};
+function blankProbe(){return {used:[],result:null,heavy:false};}
+['J','A'].forEach(k=>['T2','T3'].forEach(i=>st.probe[k][i]=blankProbe()));
+
+/* ---------- tabs ---------- */
+const tabs=[0,1,2].map(i=>$('tab'+i)),steps=[0,1,2].map(i=>$('step'+i));
+function setStep(i){if(i>st.maxStep)return;st.step=i;
+  tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.setAttribute('aria-disabled',k>st.maxStep);t.classList.toggle('done',k<st.maxStep);});
+  steps.forEach((s,k)=>{s.hidden=k!==i;if(k===i)s.scrollTop=0;});
+  if(i===1)renderProbe();if(i===2)renderPlan();
+}
+function unlock(i){st.maxStep=Math.max(st.maxStep,i);setStep(i);}
+tabs.forEach((t,k)=>t.addEventListener('click',()=>setStep(k)));
+
+/* ---------- step 1 ---------- */
+$('quizBtn').addEventListener('click',()=>{
+  $('quizBtn').disabled=true;$('quizBtn').textContent='Quiz finished';
+  caption('Quiz, done alone: <b>build figure 4, find figure 10, write a rule.</b>');
+  let k=0;const next=()=>{if(k>=QUIZ.length){$('quizOut').hidden=false;st.quiz=true;placeTokens();return;}
+    say(0,QUIZ[k][0],false);say(1,QUIZ[k][1],false);if(k===0){setBlocks(0,'f4');setBlocks(1,'f4');placeToken('J','T1','alone');placeToken('A','T1','alone');}
+    k++;setTimeout(next,reduceMotion||!G.ok?0:2300);};
+  next();
+});
+document.querySelectorAll('#predict .chip').forEach(b=>b.addEventListener('click',()=>{
+  st.pred=+b.dataset.p;document.querySelectorAll('#predict .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('predictNote').hidden=false;$('toProbe').hidden=false;}));
+$('toProbe').addEventListener('click',()=>unlock(1));
+
+/* ---------- step 2 ---------- */
+function kidBy(id){return KIDS.find(k=>k.id===id);}
+function status(k,i){const p=st.probe[k][i];if(p.result==='hit')return 'done';if(p.result==='miss')return 'not yet';return p.used.length?'in progress':'';}
+function renderProbe(){
+  $('pickKid').innerHTML='';KIDS.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',st.kid===k.id);
+    const n=['T2','T3'].filter(i=>st.probe[k.id][i].result).length;b.innerHTML=k.name+'<span class="st">'+n+'/2</span>';
+    b.addEventListener('click',()=>{st.kid=k.id;renderProbe();});$('pickKid').appendChild(b);});
+  $('pickItem').innerHTML='';['T2','T3'].forEach(i=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',st.item===i);
+    const s=status(st.kid,i);b.innerHTML=ITEMS.find(x=>x.id===i).name+(s?'<span class="st">· '+s+'</span>':'');
+    b.addEventListener('click',()=>{st.item=i;renderProbe();});$('pickItem').appendChild(b);});
+  const p=st.probe[st.kid][st.item],closed=!!p.result;
+  $('rungs').innerHTML='';
+  RUNGS.forEach((r,n)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='rung';
+    if(p.used.includes(n))b.classList.add('used');if(p.result==='hit'&&p.used[p.used.length-1]===n)b.classList.add('hit');
+    b.disabled=closed||p.used.includes(n);
+    b.innerHTML='<span class="lv">'+(n+1)+'</span><span class="tx"><b>'+r.toUpperCase()+'</b>“'+PROMPTS[st.item][n]+'”</span>';
+    b.addEventListener('click',()=>givePrompt(n));li.appendChild(b);$('rungs').appendChild(li);});
+  const log=$('log');log.hidden=!p.used.length;
+  log.innerHTML=p.used.map(n=>'<p class="you">You ('+RUNGS[n].toLowerCase()+'): “'+PROMPTS[st.item][n]+'”</p><p><strong>'+kidBy(st.kid).name+':</strong> “'+SAY[st.kid][st.item][n]+'”</p>').join('');
+  probeFeedback();
+  const left=['J','A'].reduce((s,k)=>s+['T2','T3'].filter(i=>!st.probe[k][i].result).length,0);
+  $('probeLeft').textContent=left?left+' of 4 items still to probe (both students, both items).':'';
+  $('toPlan').hidden=!!left;
+}
+function givePrompt(n){
+  const k=st.kid,i=st.item,p=st.probe[k][i];if(p.result||p.used.includes(n))return;
+  if(n>Math.max(-1,...p.used)+1)p.heavy=true;   // a lighter prompt was skipped
+  p.used.push(n);
+  const need=NEED[k][i],ok=n>=need&&need<5,ki=KIDS.indexOf(kidBy(k));
+  caption('You, to '+kidBy(k).name+': <b>“'+PROMPTS[i][n]+'”</b>');
+  say(ki,SAY[k][i][n],ok);
+  if(ok){p.result='hit';p.level=n;placeToken(k,i,'help',n);if(i==='T2')setBlocks(ki,'f10');}
+  else if(n===3){p.result='miss';placeToken(k,i,'not');}
+  renderProbe();
+}
+function probeFeedback(){
+  const k=st.kid,i=st.item,p=st.probe[k][i],name=kidBy(k).name,note=$('probeNote');
+  $('redoBtn').hidden=!(p.result==='hit'&&p.heavy);
+  if(!p.result){note.hidden=!p.used.length;if(p.used.length)note.className='note',note.innerHTML='<p>Not yet. Try the next prompt up: a little more support, while '+name+' keeps doing the thinking.</p>';return;}
+  note.hidden=false;
+  if(p.result==='hit'&&p.heavy){note.className='note warn';
+    note.innerHTML='<p><strong>'+name+' got there, but you skipped lighter prompts.</strong> Now you cannot tell whether '+name+' needed this much help, and the prompt did part of the thinking. Too much support hides the zone instead of revealing it.</p>';return;}
+  if(p.result==='hit'){note.className='note good';
+    const lvl=p.level;
+    note.innerHTML='<p><strong>Inside '+name+'’s zone, with '+(lvl===0?'very light support':lvl===1?'a focused cue':'a worked example')+'.</strong> '+
+      (lvl===0?'One open question was enough: this task is close to what '+name+' can already do alone.':
+       lvl===1?'A cue pointed to what to look at, and '+name+' did the reasoning.':
+       'With the worked example as a model, '+name+' reasoned through a new figure. This is still assisted performance: what is maturing, not yet consolidated.')+
+      ' In the scene, the task moves to the gold ring; the further out it sits, the more help it needed.</p>';return;}
+  note.className='note weak';
+  note.innerHTML='<p><strong>Not yet, even with a demonstration.</strong> '+name+' copied the rule but could not explain it. Copying is not internalization: for now, the general rule lies outside '+name+'’s zone. It goes to the grey ring.</p>';
+}
+$('redoBtn').addEventListener('click',()=>{st.probe[st.kid][st.item]=blankProbe();unplaceToken(st.kid,st.item);if(st.item==='T2')setBlocks(KIDS.indexOf(kidBy(st.kid)),'f4');renderProbe();});
+$('toPlan').addEventListener('click',()=>unlock(2));
+
+/* ---------- step 3 ---------- */
+const Q={
+  q1:[{t:'Nothing important: 1 of 3 for both means they are at the same level.',ok:false,fb:'The score counts only what each student did alone, which is what is already consolidated. It says nothing about what is maturing.'},
+      {t:'How much help each one needed: for Jonah, both missed items were within reach with light support; for Amara, figure 10 needed a worked example and the rule is not within reach yet.',ok:true,fb:'Yes. Assisted performance showed two different zones behind the same score, which is why the chapter says assessment cannot stop at independent performance.'},
+      {t:'That Amara is a year behind and should wait until she is older.',ok:false,fb:'That reads the result as a fixed label. Amara solved figure 10 with a worked example: something is maturing right now, and waiting would miss it.'},
+      {t:'That Jonah did not try hard on the quiz.',ok:false,fb:'Nothing in the case points to effort. Jonah needed one open question to organise what he already knew.'}],
+  q2:[{t:'A step-by-step worksheet that walks him through every figure.',ok:false,fb:'Too much support: it would do the thinking Jonah has just shown he can do with one question.'},
+      {t:'A new growing pattern: find its rule, with one open question ready only if he stalls.',ok:true,fb:'Yes. The task sits at the edge of his zone, and the support is the lightest that worked, ready to be withdrawn.'},
+      {t:'Memorise “2n + 1” and practise substituting numbers.',ok:false,fb:'Memorising a rule he has just reasoned out turns understanding into copying.'},
+      {t:'More practice building figure 4 and figure 5.',ok:false,fb:'He already does this alone. A task below the zone gives him nothing to grow into.'}],
+  q3:[{t:'Give her the rule “2n + 1” to memorise, so she can catch up with Jonah.',ok:false,fb:'She copied the rule yesterday and could not say why it works. Memorising it would not change that.'},
+      {t:'More problems like figure 10: start with a worked example, move to a brief cue, then let her try alone; the general rule comes later.',ok:true,fb:'Yes. Figure 10 is inside her zone with a worked example, so the support starts there and is withdrawn as she takes over. The rule waits until this is consolidated.'},
+      {t:'The same rule task as Jonah, with a demonstration so she can follow.',ok:false,fb:'The rule is outside her zone for now: even with a demonstration she only copied it. The same task for both ignores what the probing showed.'},
+      {t:'Go back to building small figures with the blocks until she is ready.',ok:false,fb:'She already builds figure 4 alone. Waiting until she is “ready” misses the moment when mediation is most productive.'}]};
+function zoneTag(k,i){const p=st.probe[k][i];
+  if(i==='T1')return '<span class="tag a">Alone</span>';
+  if(p.result==='miss')return '<span class="tag n">Not yet</span>';
+  return '<span class="tag h">With help: '+RUNGS[p.level].toLowerCase()+'</span>'+(p.heavy?' <span class="small">(lighter prompts skipped)</span>':'');}
+function renderPlan(){
+  $('zoneTable').innerHTML='<tr><th></th><th>Jonah</th><th>Amara</th></tr>'+
+    ITEMS.map(it=>'<tr><td><b>'+it.name+'</b></td><td>'+zoneTag('J',it.id)+'</td><td>'+zoneTag('A',it.id)+'</td></tr>').join('')+
+    '<tr><td><b>Quiz alone</b></td><td>1 of 3</td><td>1 of 3</td></tr>';
+  ['q1','q2','q3'].forEach(q=>{
+    const box=$(q);box.innerHTML='';
+    Q[q].forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o.t;
+      b.setAttribute('aria-pressed',st.answers[q]===n);
+      b.addEventListener('click',()=>{st.answers[q]=n;renderPlan();});box.appendChild(b);});
+    if(st.answers[q]!=null){const o=Q[q][st.answers[q]];box.insertAdjacentHTML('beforeend','<div class="note '+(o.ok?'good':'weak')+'"><p><strong>'+(o.ok?'Consistent with the chapter.':'Not quite.')+'</strong> '+o.fb+'</p></div>');}
+  });
+  const all=['q1','q2','q3'].every(q=>st.answers[q]!=null),s=$('summary');s.hidden=!all;
+  if(all){const pr=['“yes, same score”','“no”','“can’t tell yet”'][st.pred]||'no prediction';
+    s.innerHTML='<p><strong>Same score, different zones.</strong> At the start you predicted '+pr+'. The quiz done alone measured only what was already consolidated. Working with each student showed what was maturing, and how much help it took: that is what the zone of proximal development adds to assessment, and what tomorrow’s plan is built on.</p>'+
+      '<p class="small">Notice also what changed for the plan: different tasks and different amounts of support for each student, both meant to be withdrawn. Chapter sections: The Zone of Proximal Development; The More Knowledgeable Other and Instructional Scaffolding (Vygotsky, 1978).</p>';}
+}
+
+/* ---------- caption and balloons ---------- */
+function caption(h){const c=$('caption');c.hidden=false;c.innerHTML=h;}
+const bal=KIDS.map(k=>{const b=document.createElement('div');b.className='bal';b.hidden=true;b.setAttribute('role','status');$('balloons').appendChild(b);return b;});
+const sayT=[null,null];
+function say(i,text,win){
+  const b=bal[i];clearTimeout(sayT[i]);b.hidden=false;b.classList.toggle('win',!!win);
+  if(reduceMotion||!G.ok){b.innerHTML='<b>'+KIDS[i].name+'</b>'+text;talk[i]=0;return;}
+  b.innerHTML='<b>'+KIDS[i].name+'</b><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  sayT[i]=setTimeout(()=>{b.innerHTML='<b>'+KIDS[i].name+'</b>'+text;talk[i]=performance.now()+1800;},700);
+}
+
+/* ---------- 3D ---------- */
+const G={ok:typeof THREE!=='undefined'&&typeof THREE.GLTFLoader!=='undefined'};
+const canvas=$('cv');
+let renderer,scene,camera;const heads=[],headBones=[],talk=[0,0],mixers=[];
+const view={yaw:0,pitch:0,dist:6.4,target:G.ok?new THREE.Vector3(0,.55,-.1):null};
+const tokens={};const blockSets=[{},{}];
+
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o||{}));}
+function box(w,h,d,m,x,y,z,parent){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(parent||scene).add(b);return b;}
+function cyl(rt,rb,h,m,x,y,z,parent,seg){const c=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||16),m);c.position.set(x,y,z);(parent||scene).add(c);return c;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t;}
+function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
+
+/* rings: alone (0 to .62), with help (.72 to 1.42, four bands), not yet (1.52 to 1.8) */
+const R={alone:.4,help:[.69,.84,.99,1.14],not:1.42};
+function rings(k){
+  const g=new THREE.Group();g.position.set(k.x,.012,-.05);scene.add(g);
+  const disc=(r0,r1,col,op)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,72),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;g.add(m);return m;};
+  disc(0,.55,0x2b9c74,.28);disc(.62,1.22,0xcfaa65,.30);disc(1.3,1.55,0x8a99a3,.24);
+  [.765,.915,1.065].forEach(r=>disc(r-.004,r+.004,0xffffff,.6));
+  // labels on the outer side of each set of rings
+  const lab=(t,r,col)=>{const tex=canvasTex(256,64,(c,w,h)=>{c.fillStyle=col;c.font='700 34px "DM Sans", Arial, sans-serif';c.textAlign='center';c.fillText(t,w/2,44);});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(.84,.21),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+    m.rotation.x=-Math.PI/2;m.position.set(0,.004,r);g.add(m);};
+  lab('Alone',.27,'#1e7a5a');lab('With help',1.15,'#8a6a2a');lab('Not yet',1.43,'#56636c');
+}
+/* token per student and item: a tile that settles in a ring */
+/* tokens sit on the outer side of each student (away from the other one), towards the camera */
+const ANG={T1:205,T2:172,T3:140};
+function tokenTex(t,col){return canvasTex(256,128,(c,w,h)=>{c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(4,4,w-8,h-8,26):c.rect(4,4,w-8,h-8);c.fill();
+  c.fillStyle='#fff';c.font='700 46px "DM Sans", Arial, sans-serif';c.textAlign='center';c.fillText(t,w/2,82);});}
+function makeTokens(k){
+  ITEMS.forEach(it=>{
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tokenTex(it.name,'#677884'),depthTest:true}));
+    sp.scale.set(.48,.24,1);sp.visible=false;scene.add(sp);
+    const stick=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1,6),mat(0x9aa9b2));stick.visible=false;scene.add(stick);
+    const dot=new THREE.Mesh(new THREE.CircleGeometry(.07,24),new THREE.MeshBasicMaterial({color:0x092f49}));dot.rotation.x=-Math.PI/2;dot.visible=false;scene.add(dot);
+    tokens[k.id+it.id]={sp,stick,dot,k,it,from:null,to:null,t0:0};
+  });
+}
+function tokenPos(k,it,zone,lvl){
+  const r=zone==='alone'?R.alone:zone==='not'?R.not:R.help[lvl];
+  const deg=k.side<0?ANG[it]:180-ANG[it],ang=deg*Math.PI/180;
+  return new THREE.Vector3(k.x+Math.cos(ang)*r,0,-.05+Math.sin(ang)*r);
+}
+function placeToken(kid,item,zone,lvl){
+  if(!G.ok||!scene)return;const T=tokens[kid+item];const k=kidBy(kid);
+  const col=zone==='alone'?'#2b9c74':zone==='not'?'#8a99a3':'#b98a2e';
+  T.sp.material.map=tokenTex(ITEMS.find(x=>x.id===item).name,col);T.sp.material.needsUpdate=true;
+  const p=tokenPos(k,item,zone,lvl||0);
+  T.from=T.sp.visible?T.base.clone():new THREE.Vector3(k.x,0,-.05);T.to=p;T.t0=performance.now();T.base=p.clone();
+  [T.sp,T.stick,T.dot].forEach(o=>o.visible=true);
+}
+function unplaceToken(kid,item){const T=tokens[kid+item];if(!T)return;[T.sp,T.stick,T.dot].forEach(o=>o.visible=false);T.base=null;}
+function placeTokens(){}
+function animTokens(now){
+  for(const id in tokens){const T=tokens[id];if(!T.sp.visible)continue;
+    let u=reduceMotion?1:Math.min(1,(now-T.t0)/900);const e=1-Math.pow(1-u,3);
+    const p=T.from.clone().lerp(T.to,e);const h=.95+Math.sin(u*Math.PI)*.25;
+    T.sp.position.set(p.x,h,p.z);T.stick.position.set(p.x,h/2,p.z);T.stick.scale.y=h;T.dot.position.set(p.x,.016,p.z);}
+}
+/* blocks on each desk: figure 4 (9 blocks), then figure 10 (21 blocks) once solved */
+function lBlocks(n,s,col){const g=new THREE.Group();const m=mat(col,{roughness:.6});const geo=new THREE.BoxGeometry(s*.92,s*.92,s*.92);
+  const add=(i,j)=>{const b=new THREE.Mesh(geo,m);b.position.set(i*s,j*s+s/2,0);g.add(b);};
+  add(0,0);for(let i=1;i<=n;i++){add(0,i);add(i,0);}return g;}
+function setBlocks(ki,which){
+  if(!G.ok||!scene)return;const B=blockSets[ki];
+  if(which==='f4'){if(B.f10)B.f10.visible=false;B.f4.visible=true;}
+  if(which==='f10'){B.f10.visible=true;}
+}
+function desk(k){
+  const top=mat(0xe9e2d4),leg=mat(0x8796a0),chair=mat(0x104f6d);
+  box(1.05,.04,.6,top,k.x,.66,.42);
+  [[-.48,.17],[.48,.17],[-.48,.67],[.48,.67]].forEach(p=>cyl(.018,.018,.64,leg,k.x+p[0],.32,p[1],null,6));
+  box(.44,.04,.42,chair,k.x,.4,-.06);box(.44,.42,.04,chair,k.x,.62,-.29);
+  [[-.19,-.24],[.19,-.24],[-.19,.12],[.19,.12]].forEach(p=>cyl(.014,.014,.4,leg,k.x+p[0],.2,p[1],null,6));
+  const ki=KIDS.indexOf(k),B=blockSets[ki];
+  B.f4=lBlocks(4,.05,0xf2a541);B.f4.position.set(k.x-.36,.68,.5);B.f4.visible=false;scene.add(B.f4);
+  B.f10=lBlocks(10,.03,0x6a57d6);B.f10.position.set(k.x+.02,.68,.5);B.f10.visible=false;scene.add(B.f10);
+}
+function room(){
+  const floor=mat(0xd8cbb5,{roughness:.95});box(12,.04,9,floor,0,-.02,0);
+  const wall=mat(0xeef1ee);box(12,4,.1,wall,0,2,-2.6);box(.1,4,9,wall,-6,2,0);box(.1,4,9,wall,6,2,0);
+  box(12,.12,.03,mat(0x104f6d),0,1.0,-2.54);
+  // whiteboard with the pattern
+  const tex=canvasTex(1024,420,(c,w,h)=>{c.fillStyle='#fdfefe';c.fillRect(0,0,w,h);
+    c.fillStyle='#1d4f8a';c.font='600 44px "DM Sans", Arial, sans-serif';c.fillText('Growing pattern',40,64);
+    const u=26;const draw=(n,x0,y0)=>{c.fillStyle='#f2a541';const sq=(i,j)=>{c.fillRect(x0+i*u,y0-(j+1)*u,u-3,u-3);};sq(0,0);for(let i=1;i<=n;i++){sq(0,i);sq(i,0);}
+      c.fillStyle='#33444f';c.font='500 28px "DM Sans", Arial, sans-serif';c.fillText('Figure '+n,x0,y0+40);};
+    draw(1,60,300);draw(2,300,300);draw(3,560,300);
+    c.fillStyle='#33444f';c.font='500 30px "DM Sans", Arial, sans-serif';c.fillText('3, 5, 7, …',820,240);c.fillText('Figure 10 = ?',800,290);});
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(3.3,1.35),new THREE.MeshBasicMaterial({map:tex}));board.position.set(0,1.68,-2.54);scene.add(board);
+  box(3.42,1.47,.04,mat(0x8796a0),0,1.68,-2.57);
+  // a shelf with block bins and a plant, for a sense of place
+  box(1.6,.9,.4,mat(0x8a6a4c),-4.6,.45,-2.3);
+  [[-5.1,0xc9463b],[-4.6,0x2b9c74],[-4.1,0x6a57d6]].forEach(([x,c])=>box(.38,.22,.3,mat(c),x,1.02,-2.3));
+  cyl(.16,.12,.35,mat(0xb98a5e),4.6,.18,-2.2);const pl=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,0),mat(0x3f8f5a,{flatShading:true}));pl.position.set(4.6,.7,-2.2);scene.add(pl);
+}
+function dress(obj,k){
+  obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();const n=m.material.name;
+    if(n==='Skin')m.material.color.copy(lin(k.skin));else if(n==='Hair')m.material.color.copy(lin(k.hair));
+    else if(n==='Shirt')m.material.color.copy(lin(k.shirt));else if(n==='Pants')m.material.color.copy(lin(k.pants));
+    m.frustumCulled=false;});
+}
+function loadGLB(url){return new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));}
+async function buildScene(){
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f1);
+  camera=new THREE.PerspectiveCamera(42,1,.05,60);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9ad98,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(3,7,5);scene.add(dl);
+  room();KIDS.forEach(k=>{rings(k);desk(k);makeTokens(k);});
+  const gl=await Promise.all(KIDS.map(k=>loadGLB(MODEL_BASE+k.model+'.glb')));
+  gl.forEach((g,i)=>{const k=KIDS[i];const o=g.scene;dress(o,k);
+    const sc=.5;o.scale.setScalar(sc);o.position.set(k.x,.42-.39*sc,.42*sc-.06);scene.add(o);
+    const mx=new THREE.AnimationMixer(o);const clip=g.animations.find(a=>a.name==='Seated')||g.animations[0];if(clip)mx.clipAction(clip).play();mx.update(0);mixers.push(mx);
+    let head=null;o.traverse(b=>{if(b.isBone&&b.name==='Head')head=b;});headBones[i]=head?{b:head,rx:head.rotation.x,ry:head.rotation.y}:null;
+    heads[i]=new THREE.Vector3(k.x,1.42,-.06);
+  });
+}
+function applyCam(){
+  const y=view.yaw,p=.52+view.pitch;
+  camera.position.set(view.target.x+Math.sin(y)*Math.cos(p)*view.dist,view.target.y+Math.sin(p)*view.dist,view.target.z+Math.cos(y)*Math.cos(p)*view.dist);
+  camera.lookAt(view.target);
+}
+const tmp=G.ok?new THREE.Vector3():null;
+function placeBalloons(){
+  const r=canvas.getBoundingClientRect();
+  bal.forEach((b,i)=>{if(b.hidden||!heads[i])return;tmp.copy(heads[i]).project(camera);
+    const x=(tmp.x*.5+.5)*r.width,y=(-tmp.y*.5+.5)*r.height,half=b.offsetWidth/2;
+    b.style.left=Math.max(half+6,Math.min(r.width-half-6,x))+'px';b.style.top=Math.max(b.offsetHeight+18,y)+'px';});
+}
+let lastT=0;
+function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
+  mixers.forEach(m=>m.update(dt));
+  headBones.forEach((h,i)=>{if(!h)return;const on=now<talk[i];h.b.rotation.x=h.rx+(on?Math.sin(now*.011)*.07:0);h.b.rotation.y=h.ry+(on?Math.sin(now*.004)*.08:0);});
+  animTokens(now);applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
+function resize(){if(!renderer)return;const r=canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=r.width/Math.max(1,r.height);
+  view.dist=camera.aspect<1.2?8.6:7.0;camera.updateProjectionMatrix();}
+
+/* turning the view */
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;view.yaw=Math.max(-.7,Math.min(.7,drag.yaw-(e.clientX-drag.x)*.004));view.pitch=Math.max(-.3,Math.min(.45,drag.pitch+(e.clientY-drag.y)*.003));});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('keydown',e=>{const k=e.key;let u=true;
+  if(k==='ArrowLeft')view.yaw=Math.min(.7,view.yaw+.06);else if(k==='ArrowRight')view.yaw=Math.max(-.7,view.yaw-.06);
+  else if(k==='ArrowUp')view.pitch=Math.min(.45,view.pitch+.05);else if(k==='ArrowDown')view.pitch=Math.max(-.3,view.pitch-.05);else u=false;if(u)e.preventDefault();});
+$('viewBtn').addEventListener('click',()=>{view.yaw=0;view.pitch=0;});
+
+/* ---------- height and full screen (as in the other labs) ---------- */
+let lastH=0;
+function postHeight(){const h=Math.ceil($('lab').getBoundingClientRect().height);if(Math.abs(h-lastH)<3)return;lastH=h;try{parent.postMessage({type:'zpd-lab-height',height:h},'*');}catch(e){}}
+function fitHeight(){const sh=(window.screen&&screen.availHeight)||900,narrow=document.documentElement.clientWidth<860;
+  document.documentElement.style.setProperty('--appH',(narrow?Math.max(700,Math.min(900,sh-110)):Math.max(600,Math.min(760,sh-250)))+'px');}
+const stageEl=$('stage'),fsBtn=$('fsBtn');let hostFrame=null,hostStyle='';try{hostFrame=window.frameElement;}catch(e){}
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function syncFs(){const on=fsEl()===stageEl||stageEl.classList.contains('fs-fallback');stageEl.classList.toggle('fs-on',on);fsBtn.textContent=on?'Exit full screen':'Full screen';fsBtn.setAttribute('aria-pressed',on);setTimeout(resize,60);}
+function stretchHost(on){if(!hostFrame)return;try{if(on){hostStyle=hostFrame.getAttribute('style')||'';hostFrame.style.cssText=hostStyle+';position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;border:0;background:#fbfcfc';}else hostFrame.setAttribute('style',hostStyle);}catch(e){}}
+function fbOn(){stretchHost(true);stageEl.classList.add('fs-fallback');syncFs();}
+function fbOff(){stageEl.classList.remove('fs-fallback');stretchHost(false);syncFs();}
+fsBtn.addEventListener('click',()=>{if(fsEl()===stageEl){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(stageEl.classList.contains('fs-fallback')){fbOff();return;}
+  const req=stageEl.requestFullscreen||stageEl.webkitRequestFullscreen;if(req){try{const p=req.call(stageEl);if(p&&p.catch)p.catch(fbOn);}catch(e){fbOn();}}else fbOn();});
+document.addEventListener('fullscreenchange',syncFs);document.addEventListener('webkitfullscreenchange',syncFs);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stageEl.classList.contains('fs-fallback'))fbOff();});
+$('resetBtn').addEventListener('click',()=>location.reload());
+window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
+
+/* ---------- boot ---------- */
+fitHeight();setStep(0);
+if(G.ok){
+  buildScene().then(()=>{$('loading').hidden=true;$('quizBtn').disabled=false;resize();requestAnimationFrame(loop);})
+    .catch(err=>{console.error(err);G.ok=false;$('loading').hidden=true;$('fallback').hidden=false;canvas.hidden=true;$('quizBtn').disabled=false;});
+}else{$('loading').hidden=true;$('fallback').hidden=false;canvas.hidden=true;$('quizBtn').disabled=false;}
+postHeight();setTimeout(postHeight,400);
+})();
+</script>
+</body>
+</html>
