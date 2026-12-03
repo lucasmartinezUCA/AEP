@@ -119,7 +119,40 @@ html,body{margin:0;padding:0;background:transparent;color:var(--text);font-famil
 .zones td b{color:var(--title)}
 .tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .tag.a{background:#e3f3ec;color:#1e7a5a}.tag.h{background:#f8eedb;color:#8a6a2a}.tag.n{background:#eceff1;color:#56636c}
-button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.math-ref{border:1px solid var(--line);border-radius:10px;background:var(--item);margin:0 0 12px;padding:8px 11px;font-size:.8rem}
+.math-ref summary{cursor:pointer;color:var(--title);font-weight:700;line-height:1.5}
+.math-ref summary span{font-weight:400;color:var(--text)}
+.math-ref p{margin:5px 0 0;font-size:.79rem}
+.math-ref svg{display:block;width:100%;max-width:300px;height:auto;margin:7px auto 2px}
+.probe-progress{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.probe-progress p{margin:0;white-space:nowrap;font-size:.77rem;font-weight:700;color:var(--label)}
+.progress-track{flex:1;min-width:45px;display:flex;gap:4px;height:6px}
+.progress-track span{flex:1;border-radius:3px;background:var(--line)}
+.progress-track span.current{background:var(--gold)}
+.progress-track span.complete{background:var(--primary)}
+.probe-target{margin:0 0 10px;padding:10px 12px;background:var(--tile);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px}
+.probe-target .eyebrow{font-size:.71rem;color:var(--label);font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:0 0 2px}
+.probe-target h4{color:var(--title);margin:0;font-size:1rem;line-height:1.3}
+.probe-target p{margin:4px 0 0;font-size:.79rem}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;list-style:none;margin:0 0 10px;padding:0}
+.ladder li{min-width:0;text-align:center;background:var(--item);border:1px solid var(--line);border-radius:6px;padding:4px 2px;font-size:.65rem;line-height:1.22;color:var(--muted);overflow-wrap:anywhere}
+.ladder li b{display:block;font-size:.72rem;color:inherit}
+.ladder li.used{background:var(--tile);color:var(--title)}
+.ladder li.active{border-color:var(--primary);color:var(--title);font-weight:700}
+.ladder li.hit{border-color:var(--ok);background:var(--ok-bg);color:#1e7a5a;font-weight:700}
+.ladder li.miss{border-color:var(--line2);background:#eceff1;color:#465863;font-weight:700}
+.response{border-left:3px solid var(--line2);padding:2px 0 2px 10px;margin:0 0 10px;overflow-wrap:anywhere}
+.response p{font-size:.83rem;margin:0 0 5px}.response p:last-child{margin:0}
+.response .you{color:var(--muted)}
+.probe-history{margin:0 0 10px;font-size:.78rem;color:var(--text)}
+.probe-history summary{cursor:pointer;color:var(--label);font-weight:700}
+.probe-history .log{margin:6px 0 0}
+.decision h5{font-size:.88rem;margin:5px 0 6px}
+.decision .opt{font-size:.83rem;padding:9px 11px}
+.zones .tag{white-space:normal;line-height:1.4}
+.zones caption{text-align:left;font-size:.77rem;color:var(--muted);padding:0 0 7px}
+@media(max-width:480px){.probe-target{padding:8px 10px}.ladder li{font-size:.61rem}.math-ref{padding:6px 9px}.zones{font-size:.76rem}.zones td,.zones th{padding:5px 3px}}
 
 .stage.fs-on{background:#fbfcfc;padding:16px;width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
 .stage.fs-fallback{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100vh;height:100dvh}
@@ -158,7 +191,7 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <button type="button" id="fsBtn" aria-pressed="false">Full screen</button>
       </div>
       <div class="legend" aria-hidden="true"><span><i style="background:var(--alone)"></i>Alone</span><span><i style="background:var(--help)"></i>With help (further out = more help)</span><span><i style="background:var(--notyet)"></i>Not yet</span></div>
-      <div class="hint" id="hint">Drag to turn the view.</div>
+      <div class="hint" id="hint">Optional: drag to turn the view.</div>
       <div class="loading" id="loading">Loading the room…</div>
       <div class="fallback" id="fallback" hidden>The 3D scene could not start in this browser. Every step works in the panel, and all the answers appear there.</div>
     </div>
@@ -175,7 +208,19 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <h3>A quiz, done alone</h3>
         <p>In a Grade 5 math club, Jonah and Amara work on a growing pattern. Figure 1 has 3 blocks, figure 2 has 5, figure 3 has 7: each figure is an L with one more block up and one more across.</p>
         <p class="small">The quiz: (1) build figure 4; (2) how many blocks does figure 10 have? (3) write a rule for any figure.</p>
-        <button class="act" id="quizBtn" type="button" disabled>Run the quiz</button>
+        <details class="math-ref">
+          <summary>Teacher’s math reference <span>· 2n + 1; figure 10 = 21</span></summary>
+          <svg viewBox="0 0 270 82" role="img" aria-label="Three L-shaped patterns: figure 1 has 3 blocks, figure 2 has 5 blocks, and figure 3 has 7 blocks.">
+            <g fill="#cfaa65" stroke="#a87e35" stroke-width=".5">
+              <rect x="15" y="31" width="12" height="12" rx="1"/><rect x="15" y="45" width="12" height="12" rx="1"/><rect x="29" y="45" width="12" height="12" rx="1"/>
+              <rect x="101" y="17" width="12" height="12" rx="1"/><rect x="101" y="31" width="12" height="12" rx="1"/><rect x="101" y="45" width="12" height="12" rx="1"/><rect x="115" y="45" width="12" height="12" rx="1"/><rect x="129" y="45" width="12" height="12" rx="1"/>
+              <rect x="187" y="3" width="12" height="12" rx="1"/><rect x="187" y="17" width="12" height="12" rx="1"/><rect x="187" y="31" width="12" height="12" rx="1"/><rect x="187" y="45" width="12" height="12" rx="1"/><rect x="201" y="45" width="12" height="12" rx="1"/><rect x="215" y="45" width="12" height="12" rx="1"/><rect x="229" y="45" width="12" height="12" rx="1"/>
+            </g><g fill="#092f49" font-size="10" font-family="Arial,sans-serif" text-anchor="middle"><text x="28" y="72">Fig. 1: 3</text><text x="121" y="72">Fig. 2: 5</text><text x="214" y="72">Fig. 3: 7</text></g>
+          </svg>
+          <p>For figure <em>n</em> (the figure number), count <em>n</em> blocks above the corner, <em>n</em> across, and one shared corner: <strong>n + n + 1 = 2n + 1</strong>. Figure 10 has 10 + 10 + 1 = 21 blocks.</p>
+          <p class="small">This reference is for you as the teacher, not a hint given to Jonah or Amara.</p>
+        </details>
+        <button class="act" id="quizBtn" type="button" disabled>See the quiz results</button>
         <div id="quizOut" hidden>
           <div class="scores">
             <div class="sc"><b>Jonah</b><span class="big">1 of 3</span><ul><li>Figure 4: built correctly</li><li>Figure 10: “18”</li><li>Rule: no answer</li></ul></div>
@@ -195,28 +240,44 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
       <!-- STEP 2: probing with graduated prompts -->
       <section class="step" id="step1" role="tabpanel" aria-labelledby="tab1" hidden>
         <h3>Find each student’s zone</h3>
-        <p>Work on the two items they missed. Give one prompt at a time and stop as soon as the student succeeds. The lightest prompt that works shows where the task sits in that student’s zone.</p>
-        <div class="chips" id="pickKid" role="group" aria-label="Student"></div>
-        <div class="chips" id="pickItem" role="group" aria-label="Item"></div>
-        <ul class="rungs" id="rungs"></ul>
-        <div class="log" id="log" hidden></div>
+        <p>Compare the two students on the same task before moving to the next. Start with the lightest support and stop when the student demonstrates understanding.</p>
+        <details class="math-ref">
+          <summary>Teacher’s math reference <span>· 2n + 1; figure 10 = 21</span></summary>
+          <svg viewBox="0 0 270 82" role="img" aria-label="Three L-shaped patterns: figure 1 has 3 blocks, figure 2 has 5 blocks, and figure 3 has 7 blocks.">
+            <g fill="#cfaa65" stroke="#a87e35" stroke-width=".5">
+              <rect x="15" y="31" width="12" height="12" rx="1"/><rect x="15" y="45" width="12" height="12" rx="1"/><rect x="29" y="45" width="12" height="12" rx="1"/>
+              <rect x="101" y="17" width="12" height="12" rx="1"/><rect x="101" y="31" width="12" height="12" rx="1"/><rect x="101" y="45" width="12" height="12" rx="1"/><rect x="115" y="45" width="12" height="12" rx="1"/><rect x="129" y="45" width="12" height="12" rx="1"/>
+              <rect x="187" y="3" width="12" height="12" rx="1"/><rect x="187" y="17" width="12" height="12" rx="1"/><rect x="187" y="31" width="12" height="12" rx="1"/><rect x="187" y="45" width="12" height="12" rx="1"/><rect x="201" y="45" width="12" height="12" rx="1"/><rect x="215" y="45" width="12" height="12" rx="1"/><rect x="229" y="45" width="12" height="12" rx="1"/>
+            </g><g fill="#092f49" font-size="10" font-family="Arial,sans-serif" text-anchor="middle"><text x="28" y="72">Fig. 1: 3</text><text x="121" y="72">Fig. 2: 5</text><text x="214" y="72">Fig. 3: 7</text></g>
+          </svg>
+          <p>For figure <em>n</em> (the figure number), count <em>n</em> blocks above the corner, <em>n</em> across, and one shared corner: <strong>n + n + 1 = 2n + 1</strong>. Figure 10 has 10 + 10 + 1 = 21 blocks.</p>
+          <p class="small">This reference is for you as the teacher, not a hint given to Jonah or Amara.</p>
+        </details>
+        <div class="probe-progress"><p id="probeProgress" role="status" aria-live="polite"></p><div class="progress-track" id="progressTrack" aria-hidden="true"></div></div>
+        <div class="probe-target" id="probeTarget" tabindex="-1"></div>
+        <ol class="ladder" id="ladder" aria-label="Four levels of support, from lightest to heaviest"></ol>
+        <div class="response" id="log" role="status" aria-live="polite" tabindex="-1" hidden></div>
         <div class="note" id="probeNote" hidden></div>
-        <button class="link" id="redoBtn" type="button" hidden>Probe this item again, from the lightest prompt</button>
-        <p class="small" id="probeLeft"></p>
-        <button class="act" id="toPlan" type="button" hidden>Read the zones and plan tomorrow</button>
+        <details class="probe-history" id="probeHistory" hidden><summary>Earlier prompts and responses</summary><div class="log" id="historyLog"></div></details>
+        <div class="note" id="decisionFeedback" role="status" aria-live="polite" tabindex="-1" hidden></div>
+        <div class="decision" id="decision" hidden></div>
+        <ul class="rungs" id="rungs"></ul>
+        <button class="act" id="nextProbe" type="button" hidden>Continue</button>
+        <button class="act" id="toPlan" type="button" hidden>Compare the zones and plan tomorrow</button>
       </section>
 
       <!-- STEP 3: read the zones and plan -->
       <section class="step" id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
-        <h3>What the score could not show</h3>
+        <h3 tabindex="-1">What the score could not show</h3>
         <table class="zones" id="zoneTable"></table>
+        <p class="small">These are observations on these tasks under this support, not fixed measures of ability.</p>
         <h5>1. What did the quiz done alone hide?</h5>
         <div id="q1"></div>
         <h5>2. Tomorrow, for Jonah</h5>
         <div id="q2"></div>
         <h5>3. Tomorrow, for Amara</h5>
         <div id="q3"></div>
-        <div class="note" id="summary" hidden></div>
+        <div class="note" id="summary" role="status" aria-live="polite" hidden></div>
       </section>
     </aside>
   </div>
@@ -240,13 +301,13 @@ const RUNGS=['Open question','Focused cue','Worked example','Demonstration'];
 const PROMPTS={
   T2:['What changes from one figure to the next?',
       'Look at figure 3. How many blocks go up, and how many go across?',
-      'Watch: figure 5 is the corner, 5 up and 5 across, so 11. Now you do figure 6.',
+      'Watch: figure 5 is the corner, 5 up and 5 across, so 11. Now work out figure 6, then figure 10 without building it.',
       'Let me build figure 10, and we’ll count it together.'],
   T3:['Is there a way to know any figure without building it?',
       'Figure 10 was 10 up, 10 across and a corner. What would figure n have?',
       'Watch: figure 5 is 5 + 5 + 1. Write figure n the same way.',
       'I’ll write the rule and explain it: 2n + 1.']};
-/* the lightest prompt that works for each student and item (5 = not even with a demonstration) */
+/* Simulated outcomes: lightest support that elicits reasoning (5 = not demonstrated in this probe). */
 const NEED={J:{T2:0,T3:1},A:{T2:2,T3:5}};
 const SAY={
   J:{T2:['Each one gets one more on top and one more on the side. So figure 10 is the corner, 10 up and 10 across: 21!',
@@ -259,20 +320,19 @@ const SAY={
          '(copies it) 2n + 1.']},
   A:{T2:['It gets bigger each time?',
          'Three up, three across, and the corner… but I can’t build ten of them.',
-         'Figure 6: the corner, 6 up, 6 across, 13. So figure 10 is the corner, 10 and 10: 21!',
+         'Figure 6 is 6 + 6 + 1 = 13. For figure 10, I can use the same idea without building it: 10 up, 10 across and the corner. That is 21!',
          '(watches you build it) 21.'],
      T3:['A rule? Like… add 2?',
          'n up and n across… I don’t know how to write it with n.',
          'So figure n is… n plus n? Where does the corner go?',
          '(copies it) 2n + 1. …Why is it plus one again?']}};
-const QUIZ=[['I built figure 4: nine blocks.','I built figure 4. Nine!'],
-            ['Figure 10… I’d have to build them all. 18?','I kept adding 2 but lost count. 13?'],
-            ['I don’t know how to write a rule.','(leaves it blank)']];
+const QUIZ=['Figure 4: 9 blocks. Figure 10: 18? I don’t know the rule.','Figure 4: 9 blocks. Figure 10: 13? No rule yet.'];
+const ORDER=[{kid:'J',item:'T2'},{kid:'A',item:'T2'},{kid:'J',item:'T3'},{kid:'A',item:'T3'}];
 
 /* ---------- state ---------- */
-const st={step:0,maxStep:0,quiz:false,pred:null,kid:'J',item:'T2',
-  probe:{J:{T2:null,T3:null},A:{T2:null,T3:null}},answers:{}};
-function blankProbe(){return {used:[],result:null,heavy:false};}
+const st={step:0,maxStep:0,quiz:false,pred:null,probeIndex:0,
+  probe:{J:{T2:null,T3:null},A:{T2:null,T3:null}},answers:{},decisions:{}};
+function blankProbe(){return {used:[],result:null,level:null};}
 ['J','A'].forEach(k=>['T2','T3'].forEach(i=>st.probe[k][i]=blankProbe()));
 
 /* ---------- tabs ---------- */
@@ -280,119 +340,147 @@ const tabs=[0,1,2].map(i=>$('tab'+i)),steps=[0,1,2].map(i=>$('step'+i));
 function setStep(i){if(i>st.maxStep)return;st.step=i;
   tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.setAttribute('aria-disabled',k>st.maxStep);t.classList.toggle('done',k<st.maxStep);});
   steps.forEach((s,k)=>{s.hidden=k!==i;if(k===i)s.scrollTop=0;});
-  if(i===1)renderProbe();if(i===2)renderPlan();
+  syncScene();
+  if(i===0&&st.quiz)showQuizScene();
+  if(i===1){renderProbe();showProbeScene();}
+  if(i===2){renderPlan();caption('Compare the evidence: <b>same independent score, different support needs.</b>');}
 }
 function unlock(i){st.maxStep=Math.max(st.maxStep,i);setStep(i);}
 tabs.forEach((t,k)=>t.addEventListener('click',()=>setStep(k)));
+function focusPanel(el){if(!el)return;el.focus({preventScroll:true});const sc=steps[st.step],a=el.getBoundingClientRect(),b=sc.getBoundingClientRect();if(a.bottom>b.bottom)sc.scrollTop+=a.bottom-b.bottom+8;if(a.top<b.top)sc.scrollTop-=b.top-a.top+8;}
 
 /* ---------- step 1 ---------- */
+function showQuizScene(){
+  caption('Quiz, done alone: <b>same score, 1 of 3.</b>');
+  say(0,QUIZ[0],false);say(1,QUIZ[1],false);
+}
 $('quizBtn').addEventListener('click',()=>{
-  $('quizBtn').disabled=true;$('quizBtn').textContent='Quiz finished';
-  caption('Quiz, done alone: <b>build figure 4, find figure 10, write a rule.</b>');
-  let k=0;const next=()=>{if(k>=QUIZ.length){$('quizOut').hidden=false;st.quiz=true;placeTokens();return;}
-    say(0,QUIZ[k][0],false);say(1,QUIZ[k][1],false);if(k===0){setBlocks(0,'f4');setBlocks(1,'f4');placeToken('J','T1','alone');placeToken('A','T1','alone');}
-    k++;setTimeout(next,reduceMotion||!G.ok?0:2300);};
-  next();
+  if(st.quiz)return;
+  st.quiz=true;$('quizBtn').hidden=true;$('quizOut').hidden=false;
+  syncScene();showQuizScene();focusPanel(document.querySelector('#predict .chip'));
 });
 document.querySelectorAll('#predict .chip').forEach(b=>b.addEventListener('click',()=>{
   st.pred=+b.dataset.p;document.querySelectorAll('#predict .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));
   $('predictNote').hidden=false;$('toProbe').hidden=false;}));
-$('toProbe').addEventListener('click',()=>unlock(1));
+$('toProbe').addEventListener('click',()=>{if(st.pred===null)return;unlock(1);focusPanel($('probeTarget'));});
 
-/* ---------- step 2 ---------- */
+/* ---------- step 2: one task at a time, compare the students directly ---------- */
 function kidBy(id){return KIDS.find(k=>k.id===id);}
-function status(k,i){const p=st.probe[k][i];if(p.result==='hit')return 'done';if(p.result==='miss')return 'not yet';return p.used.length?'in progress':'';}
+function current(){const {kid,item}=ORDER[st.probeIndex];return {k:kid,i:item,p:st.probe[kid][item],name:kidBy(kid).name};}
+function itemName(i){return i==='T2'?'Figure 10':'General rule';}
+function responseHTML(k,i,n){return '<p class="you"><b>You · '+RUNGS[n]+':</b> “'+PROMPTS[i][n]+'”</p><p><strong>'+kidBy(k).name+':</strong> “'+SAY[k][i][n]+'”</p>';}
+const DECISIONS={
+  stop:{question:'Jonah has explained why figure 10 has 21 blocks. What should you do now?',options:[
+    {t:'Give a focused cue to confirm his answer.',fb:'His explanation already shows reasoning with the open question. Another cue could make the support seem necessary when it was not.'},
+    {t:'Stop the prompts and record the open question as sufficient.',ok:true,fb:'Exactly. The student did the reasoning; stop once the evidence is sufficient. This is assisted performance, not proof of independent mastery.'},
+    {t:'Demonstrate the complete solution so he can repeat it.',fb:'Demonstrating the solution would take over reasoning Jonah has already performed. More support is not better when it is unnecessary.'}]},
+  increase:{question:'Amara identified the parts of figure 3 but still cannot work out figure 10. What should you do next?',options:[
+    {t:'Demonstrate figure 10 and tell her the answer.',fb:'That would solve the target task for her. A worked example of a different figure gives a model while leaving the target reasoning to Amara.'},
+    {t:'End the probe and conclude that figure 10 is beyond her reach.',fb:'The focused cue was insufficient, but a more structured prompt may still support her reasoning. Do not treat limited evidence as a fixed limit.'},
+    {t:'Model figure 5, then ask her to solve figures 6 and 10.',ok:true,fb:'Yes. A worked example provides more structure without giving away the target answer. Check whether she can apply the reasoning herself.'}]}
+};
+function decisionKey(){const {k,i,p}=current();if(k==='J'&&i==='T2'&&p.result==='hit'&&!st.decisions.stop?.done)return 'stop';if(k==='A'&&i==='T2'&&p.used.length===2&&!p.result&&!st.decisions.increase?.done)return 'increase';return null;}
+function showProbeScene(){const {k,i,p,name}=current();hideBalloons();if(p.used.length){const n=p.used[p.used.length-1];caption('You, to '+name+': <b>“'+PROMPTS[i][n]+'”</b>');say(KIDS.indexOf(kidBy(k)),SAY[k][i][n],p.result==='hit');}else{caption('<b>'+name+' · '+itemName(i)+'</b><br>Start with the lightest support.');}}
 function renderProbe(){
-  $('pickKid').innerHTML='';KIDS.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',st.kid===k.id);
-    const n=['T2','T3'].filter(i=>st.probe[k.id][i].result).length;b.innerHTML=k.name+'<span class="st">'+n+'/2</span>';
-    b.addEventListener('click',()=>{st.kid=k.id;renderProbe();});$('pickKid').appendChild(b);});
-  $('pickItem').innerHTML='';['T2','T3'].forEach(i=>{const b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',st.item===i);
-    const s=status(st.kid,i);b.innerHTML=ITEMS.find(x=>x.id===i).name+(s?'<span class="st">· '+s+'</span>':'');
-    b.addEventListener('click',()=>{st.item=i;renderProbe();});$('pickItem').appendChild(b);});
-  const p=st.probe[st.kid][st.item],closed=!!p.result;
-  $('rungs').innerHTML='';
-  RUNGS.forEach((r,n)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.className='rung';
-    if(p.used.includes(n))b.classList.add('used');if(p.result==='hit'&&p.used[p.used.length-1]===n)b.classList.add('hit');
-    b.disabled=closed||p.used.includes(n);
-    b.innerHTML='<span class="lv">'+(n+1)+'</span><span class="tx"><b>'+r.toUpperCase()+'</b>“'+PROMPTS[st.item][n]+'”</span>';
-    b.addEventListener('click',()=>givePrompt(n));li.appendChild(b);$('rungs').appendChild(li);});
-  const log=$('log');log.hidden=!p.used.length;
-  log.innerHTML=p.used.map(n=>'<p class="you">You ('+RUNGS[n].toLowerCase()+'): “'+PROMPTS[st.item][n]+'”</p><p><strong>'+kidBy(st.kid).name+':</strong> “'+SAY[st.kid][st.item][n]+'”</p>').join('');
+  const {k,i,p,name}=current(),closed=!!p.result,dk=decisionKey();
+  const completed=ORDER.filter(o=>st.probe[o.kid][o.item].result).length;
+  $('probeProgress').textContent='Probe '+(st.probeIndex+1)+' of 4 · '+completed+' completed';
+  $('progressTrack').innerHTML=ORDER.map((o,n)=>'<span class="'+(st.probe[o.kid][o.item].result?'complete':n===st.probeIndex?'current':'')+'"></span>').join('');
+  let context=i==='T2'?'Find the number of blocks in figure 10.':'Find a rule for any figure.';
+  if(k==='A')context+=' Compare with Jonah on the same task.';
+  $('probeTarget').innerHTML='<p class="eyebrow">'+(i==='T2'?'Task 1 of 2':'Task 2 of 2')+'</p><h4>'+name+' · '+itemName(i)+'</h4><p>'+context+'</p>';
+  const last=p.used.length-1;
+  $('ladder').innerHTML=RUNGS.map((r,n)=>{const used=p.used.includes(n),hit=p.result==='hit'&&p.level===n,miss=p.result==='miss'&&n===3,active=!closed&&n===p.used.length;return '<li class="'+(hit?'hit':miss?'miss':used?'used':active?'active':'')+'"'+(active?' aria-current="step"':'')+'><b>'+(n+1)+(hit?' ✓':used?' · tried':'')+'</b>'+r+'</li>';}).join('');
+  $('log').hidden=last<0;$('log').innerHTML=last<0?'':responseHTML(k,i,p.used[last]);
+  $('probeHistory').hidden=last<1;$('probeHistory').open=false;$('historyLog').innerHTML=p.used.slice(0,-1).map(n=>responseHTML(k,i,n)).join('');
   probeFeedback();
-  const left=['J','A'].reduce((s,k)=>s+['T2','T3'].filter(i=>!st.probe[k][i].result).length,0);
-  $('probeLeft').textContent=left?left+' of 4 items still to probe (both students, both items).':'';
-  $('toPlan').hidden=!!left;
+  $('decision').hidden=!dk;$('decision').innerHTML='';
+  if(dk){const d=DECISIONS[dk],h=document.createElement('h5');h.textContent=d.question;$('decision').appendChild(h);
+    d.options.forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o.t;b.setAttribute('aria-pressed',String(st.decisions[dk]?.last===n));b.addEventListener('click',()=>chooseDecision(dk,n));$('decision').appendChild(b);});}
+  const feedback=$('decisionFeedback');feedback.hidden=true;feedback.innerHTML='';
+  const relevant=k==='J'&&i==='T2'?'stop':k==='A'&&i==='T2'?'increase':null;
+  const dstate=relevant&&st.decisions[relevant];
+  if(dstate&&dstate.last!=null){const o=DECISIONS[relevant].options[dstate.last];feedback.hidden=false;feedback.className='note '+(o.ok?'good':'warn');feedback.innerHTML='<p><strong>'+(o.ok?'Good decision.':'Reconsider the support.')+'</strong> '+o.fb+(o.ok?'':' Choose again.')+'</p>';}
+  $('rungs').innerHTML='';
+  if(!closed&&!dk){const n=p.used.length,li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='rung';b.innerHTML='<span class="lv">'+(n+1)+'</span><span class="tx"><b>'+RUNGS[n].toUpperCase()+'</b>“'+PROMPTS[i][n]+'”</span>';b.addEventListener('click',()=>givePrompt(n));li.appendChild(b);$('rungs').appendChild(li);}
+  const next=$('nextProbe');next.hidden=!(closed&&!dk&&st.probeIndex<ORDER.length-1);
+  if(st.probeIndex<ORDER.length-1){const o=ORDER[st.probeIndex+1];next.textContent='Continue to '+kidBy(o.kid).name+' · '+itemName(o.item);}
+  $('toPlan').hidden=!(completed===ORDER.length&&closed&&!dk);
+}
+function chooseDecision(key,n){
+  if(decisionKey()!==key)return;
+  const o=DECISIONS[key].options[n];st.decisions[key]={last:n,done:!!o.ok};
+  if(o.ok&&key==='increase'){givePrompt(2);return;}
+  renderProbe();focusPanel($('decisionFeedback'));
 }
 function givePrompt(n){
-  const k=st.kid,i=st.item,p=st.probe[k][i];if(p.result||p.used.includes(n))return;
-  if(n>Math.max(-1,...p.used)+1)p.heavy=true;   // a lighter prompt was skipped
+  const {k,i,p,name}=current();if(st.step!==1||p.result||n!==p.used.length||decisionKey())return;
   p.used.push(n);
-  const need=NEED[k][i],ok=n>=need&&need<5,ki=KIDS.indexOf(kidBy(k));
-  caption('You, to '+kidBy(k).name+': <b>“'+PROMPTS[i][n]+'”</b>');
-  say(ki,SAY[k][i][n],ok);
+  const need=NEED[k][i],ok=n===need&&need<5,ki=KIDS.indexOf(kidBy(k));
+  caption('You, to '+name+': <b>“'+PROMPTS[i][n]+'”</b>');hideBalloons();say(ki,SAY[k][i][n],ok);
   if(ok){p.result='hit';p.level=n;placeToken(k,i,'help',n);if(i==='T2')setBlocks(ki,'f10');}
   else if(n===3){p.result='miss';placeToken(k,i,'not');}
   renderProbe();
+  focusPanel($('log'));
 }
 function probeFeedback(){
-  const k=st.kid,i=st.item,p=st.probe[k][i],name=kidBy(k).name,note=$('probeNote');
-  $('redoBtn').hidden=!(p.result==='hit'&&p.heavy);
-  if(!p.result){note.hidden=!p.used.length;if(p.used.length)note.className='note',note.innerHTML='<p>Not yet. Try the next prompt up: a little more support, while '+name+' keeps doing the thinking.</p>';return;}
-  note.hidden=false;
-  if(p.result==='hit'&&p.heavy){note.className='note warn';
-    note.innerHTML='<p><strong>'+name+' got there, but you skipped lighter prompts.</strong> Now you cannot tell whether '+name+' needed this much help, and the prompt did part of the thinking. Too much support hides the zone instead of revealing it.</p>';return;}
-  if(p.result==='hit'){note.className='note good';
-    const lvl=p.level;
-    note.innerHTML='<p><strong>Inside '+name+'’s zone, with '+(lvl===0?'very light support':lvl===1?'a focused cue':'a worked example')+'.</strong> '+
-      (lvl===0?'One open question was enough: this task is close to what '+name+' can already do alone.':
-       lvl===1?'A cue pointed to what to look at, and '+name+' did the reasoning.':
-       'With the worked example as a model, '+name+' reasoned through a new figure. This is still assisted performance: what is maturing, not yet consolidated.')+
-      ' In the scene, the task moves to the gold ring; the further out it sits, the more help it needed.</p>';return;}
-  note.className='note weak';
-  note.innerHTML='<p><strong>Not yet, even with a demonstration.</strong> '+name+' copied the rule but could not explain it. Copying is not internalization: for now, the general rule lies outside '+name+'’s zone. It goes to the grey ring.</p>';
+  const {k,i,p,name}=current(),note=$('probeNote');note.hidden=!p.used.length;
+  if(!p.used.length){note.innerHTML='';return;}
+  if(!p.result){note.className='note';note.innerHTML='<p><strong>Not enough evidence yet.</strong> '+name+' has not solved the task. '+(decisionKey()==='increase'?'Decide how to adjust the support.':'Try the next level of support while keeping the reasoning with the student.')+'</p>';return;}
+  if(p.result==='hit'){
+    note.className='note good';const lvl=p.level;
+    note.innerHTML='<p><strong>Within reach with '+(lvl===0?'an open question':lvl===1?'a focused cue':'a worked example')+'.</strong> '+(lvl===0?'One open question was enough for Jonah to explain the answer.':lvl===1?'The cue pointed to the structure, and Jonah reasoned out the rule.':'Amara used the model to work out figure 6 and then explained figure 10 without building it. She still received support.')+' This is evidence of assisted, not independent, performance.</p>';return;
+  }
+  note.className='note warn';note.innerHTML='<p><strong>Understanding not yet demonstrated.</strong> '+name+' copied the rule but could not explain why it works. Copying is not internalization. The rule was not within reach under these prompts at this time. Record this result and move on to the teaching plan.</p>';
 }
-$('redoBtn').addEventListener('click',()=>{st.probe[st.kid][st.item]=blankProbe();unplaceToken(st.kid,st.item);if(st.item==='T2')setBlocks(KIDS.indexOf(kidBy(st.kid)),'f4');renderProbe();});
-$('toPlan').addEventListener('click',()=>unlock(2));
+$('nextProbe').addEventListener('click',()=>{const {p}=current();if(!p.result||decisionKey()||st.probeIndex>=ORDER.length-1)return;st.probeIndex++;renderProbe();showProbeScene();$('step1').scrollTop=0;focusPanel($('probeTarget'));});
+$('toPlan').addEventListener('click',()=>{if(ORDER.some(o=>!st.probe[o.kid][o.item].result)||!st.decisions.stop?.done||!st.decisions.increase?.done)return;unlock(2);focusPanel($('step2').querySelector('h3'));});
 
 /* ---------- step 3 ---------- */
 const Q={
-  q1:[{t:'Nothing important: 1 of 3 for both means they are at the same level.',ok:false,fb:'The score counts only what each student did alone, which is what is already consolidated. It says nothing about what is maturing.'},
-      {t:'How much help each one needed: for Jonah, both missed items were within reach with light support; for Amara, figure 10 needed a worked example and the rule is not within reach yet.',ok:true,fb:'Yes. Assisted performance showed two different zones behind the same score, which is why the chapter says assessment cannot stop at independent performance.'},
+  q1:[{t:'Nothing important: 1 of 3 for both means they are at the same level.',ok:false,fb:'The score shows only what each student demonstrated independently on these tasks. It does not reveal what each can do with support.'},
+      {t:'How each responded to support: Jonah solved both missed items with light prompts; Amara solved figure 10 with a worked example but did not demonstrate understanding of the rule.',ok:true,fb:'Yes. Assisted performance showed two different zones behind the same score, which is why the chapter says assessment cannot stop at independent performance.'},
       {t:'That Amara is a year behind and should wait until she is older.',ok:false,fb:'That reads the result as a fixed label. Amara solved figure 10 with a worked example: something is maturing right now, and waiting would miss it.'},
       {t:'That Jonah did not try hard on the quiz.',ok:false,fb:'Nothing in the case points to effort. Jonah needed one open question to organise what he already knew.'}],
-  q2:[{t:'A step-by-step worksheet that walks him through every figure.',ok:false,fb:'Too much support: it would do the thinking Jonah has just shown he can do with one question.'},
-      {t:'A new growing pattern: find its rule, with one open question ready only if he stalls.',ok:true,fb:'Yes. The task sits at the edge of his zone, and the support is the lightest that worked, ready to be withdrawn.'},
+  q2:[{t:'A step-by-step worksheet that walks him through every figure.',ok:false,fb:'Too much support: Jonah reasoned through figure 10 with one open question and the rule with a focused cue. A full script would take over thinking he has already demonstrated with limited support.'},
+      {t:'A similar new pattern: try its rule independently; if he stalls, start with an open question and use a focused cue only if needed.',ok:true,fb:'Yes. A similar new task checks whether the reasoning transfers. Start with the lightest support, increase it only if needed, and withdraw it as he takes over. The probe showed that a focused cue helped with the rule.'},
       {t:'Memorise “2n + 1” and practise substituting numbers.',ok:false,fb:'Memorising a rule he has just reasoned out turns understanding into copying.'},
-      {t:'More practice building figure 4 and figure 5.',ok:false,fb:'He already does this alone. A task below the zone gives him nothing to grow into.'}],
+      {t:'More practice building figure 4, without introducing a more challenging task.',ok:false,fb:'He already built figure 4 independently. Repeating only that task would not address the next learning need revealed by the probe.'}],
   q3:[{t:'Give her the rule “2n + 1” to memorise, so she can catch up with Jonah.',ok:false,fb:'She copied the rule yesterday and could not say why it works. Memorising it would not change that.'},
-      {t:'More problems like figure 10: start with a worked example, move to a brief cue, then let her try alone; the general rule comes later.',ok:true,fb:'Yes. Figure 10 is inside her zone with a worked example, so the support starts there and is withdrawn as she takes over. The rule waits until this is consolidated.'},
-      {t:'The same rule task as Jonah, with a demonstration so she can follow.',ok:false,fb:'The rule is outside her zone for now: even with a demonstration she only copied it. The same task for both ignores what the probing showed.'},
-      {t:'Go back to building small figures with the blocks until she is ready.',ok:false,fb:'She already builds figure 4 alone. Waiting until she is “ready” misses the moment when mediation is most productive.'}]};
+      {t:'More problems like figure 10: begin with a worked example and reduce the support as her reasoning improves; revisit the general rule when there is new evidence.',ok:true,fb:'Yes. The worked example enabled her to reason about figure 10. Offer a similar task, fade support in response to her performance, and probe the rule again when there is evidence of readiness.'},
+      {t:'The same rule task as Jonah, with a demonstration so she can follow.',ok:false,fb:'She did not demonstrate understanding of the rule under the prompts used. Giving both students the same rule task ignores that evidence; it does not mean she can never learn it with different mediation.'},
+      {t:'Go back to repeating figure 4 until she is older or seems ready.',ok:false,fb:'She already builds figure 4 alone. Waiting until she is “ready” misses the moment when mediation is most productive.'}]};
 function zoneTag(k,i){const p=st.probe[k][i];
   if(i==='T1')return '<span class="tag a">Alone</span>';
   if(p.result==='miss')return '<span class="tag n">Not yet</span>';
-  return '<span class="tag h">With help: '+RUNGS[p.level].toLowerCase()+'</span>'+(p.heavy?' <span class="small">(lighter prompts skipped)</span>':'');}
+  if(p.result!=='hit')return '<span class="small">Not probed</span>';
+  return '<span class="tag h">With help: '+RUNGS[p.level].toLowerCase()+'</span>';}
 function renderPlan(){
-  $('zoneTable').innerHTML='<tr><th></th><th>Jonah</th><th>Amara</th></tr>'+
-    ITEMS.map(it=>'<tr><td><b>'+it.name+'</b></td><td>'+zoneTag('J',it.id)+'</td><td>'+zoneTag('A',it.id)+'</td></tr>').join('')+
-    '<tr><td><b>Quiz alone</b></td><td>1 of 3</td><td>1 of 3</td></tr>';
+  $('zoneTable').innerHTML='<caption>Observed performance and support needed</caption><thead><tr><th scope="col">Task</th><th scope="col">Jonah</th><th scope="col">Amara</th></tr></thead><tbody>'+
+    ITEMS.map(it=>'<tr><th scope="row"><b>'+it.name+'</b></th><td>'+zoneTag('J',it.id)+'</td><td>'+zoneTag('A',it.id)+'</td></tr>').join('')+
+    '<tr><th scope="row"><b>Quiz alone</b></th><td>1 of 3</td><td>1 of 3</td></tr></tbody>';
   ['q1','q2','q3'].forEach(q=>{
     const box=$(q);box.innerHTML='';
     Q[q].forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o.t;
       b.setAttribute('aria-pressed',st.answers[q]===n);
-      b.addEventListener('click',()=>{st.answers[q]=n;renderPlan();});box.appendChild(b);});
-    if(st.answers[q]!=null){const o=Q[q][st.answers[q]];box.insertAdjacentHTML('beforeend','<div class="note '+(o.ok?'good':'weak')+'"><p><strong>'+(o.ok?'Consistent with the chapter.':'Not quite.')+'</strong> '+o.fb+'</p></div>');}
+      b.addEventListener('click',()=>{st.answers[q]=n;renderPlan();focusPanel($(q).querySelectorAll('button')[n]);});box.appendChild(b);});
+    if(st.answers[q]!=null){const o=Q[q][st.answers[q]];box.insertAdjacentHTML('beforeend','<div role="status" class="note '+(o.ok?'good':'weak')+'"><p><strong>'+(o.ok?'Consistent with the chapter.':'Not quite.')+'</strong> '+o.fb+'</p></div>');}
   });
   const all=['q1','q2','q3'].every(q=>st.answers[q]!=null),s=$('summary');s.hidden=!all;
   if(all){const pr=['“yes, same score”','“no”','“can’t tell yet”'][st.pred]||'no prediction';
-    s.innerHTML='<p><strong>Same score, different zones.</strong> At the start you predicted '+pr+'. The quiz done alone measured only what was already consolidated. Working with each student showed what was maturing, and how much help it took: that is what the zone of proximal development adds to assessment, and what tomorrow’s plan is built on.</p>'+
-      '<p class="small">Notice also what changed for the plan: different tasks and different amounts of support for each student, both meant to be withdrawn. Chapter sections: The Zone of Proximal Development; The More Knowledgeable Other and Instructional Scaffolding (Vygotsky, 1978).</p>';}
+    const revisit=st.pred===0?'The equal score was not enough to justify identical teaching. The probes revealed different support needs.':st.pred===1?'Different teaching was a reasonable hypothesis, but the score alone could not establish it. The probes now provide evidence for different support.':'That was a sound starting point: the equal score was insufficient to decide. The probes now support differentiated teaching.';
+    s.innerHTML='<p><strong>Same score, different zones.</strong> At the start you predicted '+pr+'. '+revisit+'</p>'+
+      '<p>Independent performance is only part of the evidence. Jonah and Amara responded differently to support. Plan from those responses, fade support as each student takes over, and check again on a new task.</p>'+
+      '<p><strong>Remember:</strong> These zones describe what each learner can currently do on these particular tasks, under these conditions of support. They are not fixed measures of ability. A correct copied answer is not evidence of internalization.</p>'+
+      '<p class="small">Chapter sections: The Zone of Proximal Development; The More Knowledgeable Other and Instructional Scaffolding (Vygotsky, 1978). This is a fictional, ungraded case.</p>';}
+
 }
 
 /* ---------- caption and balloons ---------- */
 function caption(h){const c=$('caption');c.hidden=false;c.innerHTML=h;}
 const bal=KIDS.map(k=>{const b=document.createElement('div');b.className='bal';b.hidden=true;b.setAttribute('role','status');$('balloons').appendChild(b);return b;});
 const sayT=[null,null];
+function hideBalloons(){bal.forEach((b,i)=>{clearTimeout(sayT[i]);b.hidden=true;talk[i]=0;});}
 function say(i,text,win){
   const b=bal[i];clearTimeout(sayT[i]);b.hidden=false;b.classList.toggle('win',!!win);
   if(reduceMotion||!G.ok){b.innerHTML='<b>'+KIDS[i].name+'</b>'+text;talk[i]=0;return;}
@@ -454,7 +542,16 @@ function placeToken(kid,item,zone,lvl){
   [T.sp,T.stick,T.dot].forEach(o=>o.visible=true);
 }
 function unplaceToken(kid,item){const T=tokens[kid+item];if(!T)return;[T.sp,T.stick,T.dot].forEach(o=>o.visible=false);T.base=null;}
-function placeTokens(){}
+function syncScene(){
+  hideBalloons();
+  if(!G.ok||!scene)return;
+  KIDS.forEach((k,ki)=>{
+    ITEMS.forEach(it=>unplaceToken(k.id,it.id));
+    if(!st.quiz){const B=blockSets[ki];if(B.f4)B.f4.visible=false;if(B.f10)B.f10.visible=false;return;}
+    placeToken(k.id,'T1','alone');setBlocks(ki,'f4');
+    if(st.step!==0){['T2','T3'].forEach(i=>{const p=st.probe[k.id][i];if(p.result==='hit'){placeToken(k.id,i,'help',p.level);if(i==='T2')setBlocks(ki,'f10');}else if(p.result==='miss')placeToken(k.id,i,'not');});}
+  });
+}
 function animTokens(now){
   for(const id in tokens){const T=tokens[id];if(!T.sp.visible)continue;
     let u=reduceMotion?1:Math.min(1,(now-T.t0)/900);const e=1-Math.pow(1-u,3);
@@ -535,8 +632,8 @@ function placeBalloons(){
 }
 let lastT=0;
 function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
-  mixers.forEach(m=>m.update(dt));
-  headBones.forEach((h,i)=>{if(!h)return;const on=now<talk[i];h.b.rotation.x=h.rx+(on?Math.sin(now*.011)*.07:0);h.b.rotation.y=h.ry+(on?Math.sin(now*.004)*.08:0);});
+  if(!reduceMotion)mixers.forEach(m=>m.update(dt));
+  headBones.forEach((h,i)=>{if(!h)return;const on=!reduceMotion&&now<talk[i];h.b.rotation.x=h.rx+(on?Math.sin(now*.011)*.07:0);h.b.rotation.y=h.ry+(on?Math.sin(now*.004)*.08:0);});
   animTokens(now);applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
 function resize(){if(!renderer)return;const r=canvas.parentElement.getBoundingClientRect();
   renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=r.width/Math.max(1,r.height);
@@ -574,7 +671,7 @@ window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
 /* ---------- boot ---------- */
 fitHeight();setStep(0);
 if(G.ok){
-  buildScene().then(()=>{$('loading').hidden=true;$('quizBtn').disabled=false;resize();requestAnimationFrame(loop);})
+  buildScene().then(()=>{$('loading').hidden=true;$('quizBtn').disabled=false;resize();syncScene();requestAnimationFrame(loop);})
     .catch(err=>{console.error(err);G.ok=false;$('loading').hidden=true;$('fallback').hidden=false;canvas.hidden=true;$('quizBtn').disabled=false;});
 }else{$('loading').hidden=true;$('fallback').hidden=false;canvas.hidden=true;$('quizBtn').disabled=false;}
 postHeight();setTimeout(postHeight,400);
