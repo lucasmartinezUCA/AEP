@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fluent Here, Struggling There</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* identity shared with the Production Architecture Lab */
+  --gold:#cfaa65; --label:#206582; --title:#092f49; --text:#33444f; --muted:#677884;
+  --line:#d9e6ea; --line2:#cbdce1; --tile:#eef4f5; --item:#f8fbfb;
+  --primary:#104f6d; --primary-h:#0b3d55; --bad:#c9463b; --bad-bg:#fcf0ee; --ok:#2b9c74; --ok-bg:#ecf7f2;
+  --alone:#2b9c74; --help:#cfaa65; --notyet:#8a99a3;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:"DM Sans",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55}
+[hidden]{display:none!important}
+
+/* the whole element is one card, with the gold edge around all of it */
+.lab{max-width:1240px;margin:0 auto;height:var(--appH,680px);display:flex;flex-direction:column;
+  background:#fff;border:1.5px solid var(--gold);border-top-width:4px;border-radius:16px;padding:16px 20px 18px}
+.head{display:grid;grid-template-columns:1fr auto;gap:0 24px;align-items:start;margin-bottom:12px;flex:none}
+.kicker{display:block;font-size:.76rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:4px}
+.head h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.2;margin:0 0 6px;color:var(--title)}
+.head .q{grid-column:1/-1;margin:0;max-width:98ch;font-size:.92rem}
+.head .note-ill{grid-column:1/-1;margin:2px 0 0;font-size:.78rem;color:var(--muted)}
+.reset{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:7px 15px;cursor:pointer}
+.reset:hover{border-color:var(--primary);background:var(--tile)}
+
+.stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+.viewport{position:relative;min-height:0;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#eef2f1}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv:active{cursor:grabbing}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
+.views{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:6}
+.views button{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.views button:hover{border-color:var(--primary);background:var(--tile)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:.74rem;color:var(--muted);background:#ffffffd9;padding:3px 10px;border-radius:999px;pointer-events:none;z-index:6}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#eef2f1;color:var(--title);font-weight:600;font-size:.9rem;z-index:8}
+.fallback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,86%);text-align:center;color:var(--title);font-size:.9rem;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:16px 18px;z-index:8}
+.caption{position:absolute;left:12px;top:10px;max-width:min(64%,470px);background:#fff;border:1px solid var(--line2);border-left:3px solid var(--gold);
+  border-radius:10px;padding:8px 12px;font-size:.84rem;box-shadow:0 2px 6px #092f4914;z-index:5}
+.caption b{color:var(--title)}
+.legend{position:absolute;right:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;background:#ffffffe6;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:.72rem;font-weight:600;color:var(--title);z-index:5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* speech balloons */
+.balloons{position:absolute;inset:0;pointer-events:none;z-index:4}
+.bal{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:var(--text);border:1.5px solid var(--line2);border-radius:14px;
+  padding:7px 11px;font-size:.8rem;line-height:1.38;box-shadow:0 3px 10px #092f491f;width:230px;margin-top:-10px}
+.bal::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:#fff;border-right:1.5px solid var(--line2);border-bottom:1.5px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
+.bal b{display:block;color:var(--title);font-size:.78rem}
+.bal.win{border-color:var(--ok)}.bal.win::after{border-color:var(--ok)}
+.bal .dots{display:inline-flex;gap:3px}
+.bal .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}
+.bal .dots i:nth-child(2){animation-delay:.15s}.bal .dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.steps{display:flex;gap:4px;background:var(--tile);padding:4px;border-radius:10px;flex:none}
+.steps button{flex:1;font:inherit;font-size:.8rem;font-weight:700;line-height:1.2;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 4px;cursor:pointer}
+.steps button .n{margin-right:4px}
+.steps button[aria-selected="true"]{background:#fff;color:var(--title);border-color:var(--line2)}
+.steps button[aria-disabled="true"]{cursor:not-allowed;opacity:.5}
+.steps button.done .n::after{content:"✓";color:var(--ok);margin-left:3px}
+.step{padding:14px 4px 6px 0;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.step h3{font-family:var(--serif);font-weight:700;font-size:1.15rem;margin:0 0 6px;line-height:1.25;color:var(--title)}
+.step h5{margin:14px 0 6px;font-size:.84rem;color:var(--title)}
+.step p{margin:0 0 10px;font-size:.88rem}
+.step p.task{color:var(--title);font-weight:600}
+.act{display:block;width:100%;font:inherit;font-size:.86rem;font-weight:700;border:0;border-radius:8px;padding:11px 18px;background:var(--primary);color:#fff;cursor:pointer;margin:4px 0 10px}
+.act:hover{background:var(--primary-h)}
+.act:disabled{background:var(--line2);color:var(--muted);cursor:not-allowed}
+.link{font:inherit;font-size:.78rem;font-weight:700;color:var(--label);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.note{background:var(--item);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin:4px 0 10px;font-size:.86rem}
+.note p{margin:0 0 6px;font-size:.86rem}.note p:last-child{margin:0}
+.note strong{color:var(--title)}
+.note.good{background:var(--ok-bg);border-color:#bfe3d3}
+.note.weak{background:var(--bad-bg);border-color:#efcdc8}
+.note.warn{background:#fbf5e8;border-color:#ecdcb6;border-left:3px solid var(--gold)}
+.small{font-size:.78rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{font:inherit;font-size:.8rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.chip:hover{border-color:var(--primary);background:var(--tile)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip .st{font-weight:600;opacity:.8;margin-left:4px}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff}
+.sc b{display:block;color:var(--title);font-size:.86rem}
+.sc .big{font-family:var(--serif);font-size:1.4rem;color:var(--title);line-height:1.2}
+.sc ul{margin:4px 0 0;padding-left:16px;font-size:.76rem;color:var(--muted)}
+.rungs{list-style:none;margin:0 0 10px;padding:0}
+.rung{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 12px;margin:0 0 7px;cursor:pointer}
+.rung:hover{border-color:var(--primary)}
+.rung:disabled{cursor:default;opacity:.55}
+.rung .lv{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tile);color:var(--label);font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center}
+.rung .tx{font-size:.84rem;line-height:1.4}
+.rung .tx b{display:block;font-size:.76rem;color:var(--label);letter-spacing:.03em}
+.rung.used{background:var(--item)}
+.rung.used .lv{background:var(--line2);color:var(--title)}
+.rung.hit{border-color:var(--ok);opacity:1}
+.rung.hit .lv{background:var(--ok);color:#fff}
+.log{border-left:3px solid var(--line2);padding:2px 0 2px 10px;margin:0 0 10px}
+.log p{margin:0 0 6px;font-size:.82rem}
+.log .you{color:var(--muted)}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:.86rem;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:10px 13px;margin:0 0 8px;cursor:pointer}
+.opt:hover{border-color:var(--primary)}
+.opt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:var(--tile)}
+.opt:disabled{cursor:default}
+.zones{width:100%;border-collapse:collapse;font-size:.82rem;margin:0 0 10px}
+.zones th,.zones td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.zones th{font-size:.76rem;color:var(--muted);font-weight:600}
+.zones td b{color:var(--title)}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.tag.a{background:#e3f3ec;color:#1e7a5a}.tag.h{background:#f8eedb;color:#8a6a2a}.tag.n{background:#eceff1;color:#56636c}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.stage.fs-on{background:#fbfcfc;padding:16px;width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
+.stage.fs-fallback{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100vh;height:100dvh}
+@media (max-height:700px) and (min-width:861px){ .head .q,.head .note-ill{display:none} }
+@media (max-width:860px){
+  .lab{padding:10px 10px 12px;border-radius:14px}
+  .stage,.stage.fs-on{grid-template-columns:1fr;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+  .head{margin-bottom:8px}.head h2{font-size:1.12rem;margin:0}
+  .head .q,.head .note-ill,.hint{display:none}
+  .views button{padding:5px 10px;font-size:.72rem}
+  .caption{max-width:calc(100% - 20px);font-size:.74rem;top:auto;bottom:8px;left:8px}
+  .legend{display:none}
+  .bal{width:170px;font-size:.72rem}
+  .steps button{padding:6px 2px;font-size:.72rem}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+
+.lens{position:absolute;left:12px;bottom:40px;z-index:6;font:inherit;font-size:.8rem;font-weight:700;color:#fff;background:var(--primary);border:0;border-radius:999px;padding:8px 15px;cursor:pointer;box-shadow:0 2px 8px #092f4933}
+.lens[aria-pressed="true"]{background:var(--gold);color:var(--title)}
+.cues{list-style:none;margin:0 0 10px;padding:0}
+.cues li{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin:0 0 6px;font-size:.84rem;background:#fff}
+.cues li i{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:.74rem;display:flex;align-items:center;justify-content:center}
+.cues li b{color:var(--title)}
+.report{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:#fff;font-family:var(--serif);font-size:.92rem;line-height:1.6;margin:0 0 10px;color:var(--title)}
+.report .task{display:block;margin-top:6px;font-family:var(--sans);font-size:.82rem;font-weight:600}
+.report mark{background:none;color:inherit;border-radius:4px;padding:0 2px}
+.lensOn .report mark.v{background:#d9ecf7}.lensOn .report mark.c{background:#f8e3c6}.lensOn .report mark.s{background:#e6e0fb}.lensOn .report mark.g{background:#dff1e8}
+.card{display:block;width:100%;text-align:left;font:inherit;font-size:.85rem;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 12px;margin:0 0 7px;cursor:pointer}
+.card:hover{border-color:var(--primary)}
+.card .vd{display:block;margin-top:5px;font-size:.8rem;color:var(--text)}
+.card .vd b{color:var(--title)}
+.card.ok{border-color:var(--ok);background:var(--ok-bg)}.card.no{border-color:#efcdc8;background:var(--bad-bg)}
+@media (max-width:860px){.lens{top:8px;bottom:auto;left:8px;font-size:.72rem;padding:6px 12px}}
+</style>
+</head>
+<body>
+<div class="lab" id="lab">
+  <header class="head">
+    <div><span class="kicker">Chapter 5 Lab · Conversational fluency and academic language</span>
+    <h2>Fluent Here, Struggling There</h2></div>
+    <button class="reset" id="resetBtn" type="button">Start over</button>
+    <p class="q">Follow one student from the lunch table to science class. Use the lens to see what carries the meaning in each place, and why fluency in one does not guarantee the other.</p>
+    <p class="note-ill">Fictional case. The student, the conversations and the lab report are illustrative.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="viewport" id="viewport">
+      <canvas id="cv" tabindex="0" aria-label="Three-dimensional scene: a school cafeteria table and a science lab bench. Drag or use the arrow keys to turn the view."></canvas>
+      <div class="balloons" id="balloons"></div>
+      <div class="caption" id="caption" hidden></div>
+      <div class="views" role="group" aria-label="View controls">
+        <button type="button" id="viewBtn">Reset view</button>
+        <button type="button" id="fsBtn" aria-pressed="false">Full screen</button>
+      </div>
+      <button class="lens" id="lensBtn" type="button" aria-pressed="false" hidden>Lens: what carries the meaning?</button>
+      <div class="hint" id="hint">Drag to turn the view.</div>
+      <div class="loading" id="loading">Loading the school…</div>
+      <div class="fallback" id="fallback" hidden>The 3D scene could not start in this browser. Every step works in the panel, and all the dialogue appears there.</div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="steps" role="tablist" aria-label="Lab steps">
+        <button role="tab" id="tab0" aria-controls="step0" aria-selected="true"><span class="n">1</span>Lunch</button>
+        <button role="tab" id="tab1" aria-controls="step1" aria-selected="false" aria-disabled="true"><span class="n">2</span>Science</button>
+        <button role="tab" id="tab2" aria-controls="step2" aria-selected="false" aria-disabled="true"><span class="n">3</span>Reading it</button>
+      </div>
+
+      <!-- STEP 1: lunch -->
+      <section class="step" id="step0" role="tabpanel" aria-labelledby="tab0">
+        <h3>At the lunch table</h3>
+        <p>Mateo is in Grade 7. He moved from Mexico two years ago, and Spanish is his first language. At lunch he chats with Lucas and Zoe.</p>
+        <button class="act" id="lunchBtn" type="button" disabled>Listen to the conversation</button>
+        <div id="lunchMore" hidden>
+          <div class="log" id="lunchLog"></div>
+          <p class="task">Mateo is clearly fluent here. Turn on the lens: what is helping the conversation along?</p>
+          <ul class="cues" id="lunchCues" hidden>
+            <li><i style="background:#2b9c74">1</i><span><b>Things everyone can see.</b> The goal replay on the phone, the food on the trays.</span></li>
+            <li><i style="background:#206582">2</i><span><b>Gestures and faces.</b> Pointing, laughing, a shrug say half of it.</span></li>
+            <li><i style="background:#b98a2e">3</i><span><b>A topic they all share.</b> Last night’s game needs no background.</span></li>
+            <li><i style="background:#6a57d6">4</i><span><b>Instant repair.</b> If a word is missing, someone asks “what?” and it gets fixed.</span></li>
+          </ul>
+          <button class="act" id="toLab" type="button" hidden>Go to science class</button>
+        </div>
+      </section>
+
+      <!-- STEP 2: science -->
+      <section class="step" id="step1" role="tabpanel" aria-labelledby="tab1" hidden>
+        <h3>Same student, science class</h3>
+        <p>Ms. Reed’s class ran an erosion test with two trays of soil, one steep and one gentle. Mateo reads the report and the task.</p>
+        <div class="report" id="report">
+          <mark class="s">Under identical rainfall,</mark> the steep slope <mark class="v">yielded</mark> 14 g of <mark class="v">sediment</mark>, <mark class="c">whereas</mark> the gentle slope <mark class="v">retained</mark> most of its soil. <mark class="c">Therefore</mark>, slope angle <mark class="s">is associated with</mark> greater <mark class="v">erosion</mark>.
+          <span class="task"><mark class="g">Task: Using the report, explain why the steep slope lost more soil.</mark></span>
+        </div>
+        <button class="act" id="readBtn" type="button">Watch Mateo try the task</button>
+        <div id="labMore" hidden>
+          <div class="log" id="labLog"></div>
+          <p class="task">Turn on the lens again. The cues from lunch are gone. What does this text ask of Mateo instead?</p>
+          <ul class="cues" id="labCues" hidden>
+            <li><i style="background:#3a7fae">V</i><span><b>Technical words.</b> <em>sediment, yielded, retained, erosion</em>: no picture, no gesture to lean on.</span></li>
+            <li><i style="background:#c98a2e">C</i><span><b>Connectors.</b> <em>whereas, therefore</em> carry the logic: contrast and conclusion.</span></li>
+            <li><i style="background:#6a57d6">S</i><span><b>Dense sentences.</b> A clause up front and “is associated with” instead of plain words.</span></li>
+            <li><i style="background:#2b9c74">G</i><span><b>Genre.</b> “Explain using the report” means: a claim, backed by the evidence, in writing.</span></li>
+          </ul>
+          <button class="act" id="otherBtn" type="button" hidden>Ms. Reed tries another way</button>
+          <div class="note good" id="otherNote" hidden><p><strong>The science is there.</strong> With the trays in front of him and a minute in Spanish with Lucas first, Mateo explains the cause. What he does not have yet is the <em>language of the report</em>.</p></div>
+          <button class="act" id="toRead" type="button" hidden>What should Ms. Reed make of this?</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: reading the case -->
+      <section class="step" id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
+        <h3>Reading the case</h3>
+        <p>Ms. Reed says: “He talks all the time. If he can’t write this, maybe science just isn’t his thing.”</p>
+        <h5>What would you tell her?</h5>
+        <div id="q1"></div>
+        <h5>Which adjustments keep the science and lower the language load?</h5>
+        <p class="small">Select each one to see.</p>
+        <div id="q2"></div>
+        <div class="note" id="summary" hidden></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODEL_BASE='models/';
+const CX=-6,LX=6;   // centres of the cafeteria and of the lab
+
+/* ---------- content ---------- */
+const PEOPLE=[
+  {id:'M',name:'Mateo',model:'casual3_male',sc:.58,skin:0xc68642,shirt:0x2b9c74,pants:0x3b4a57,hair:0x1d1a17},
+  {id:'L',name:'Lucas',model:'casual2_male',sc:.58,skin:0xf1c27d,shirt:0x206582,pants:0x55595e,hair:0x8a5a2b},
+  {id:'Z',name:'Zoe',model:'casual_female',sc:.58,skin:0x8d5524,shirt:0xcfaa65,pants:0x3b4a57,hair:0x1d1a17},
+  {id:'R',name:'Ms. Reed',model:'suit_female',sc:.66,skin:0xe0ac69,suit:0x3f5a7a,hair:0x5a3a22,stand:true}];
+/* seats in each scene (x offset from the scene centre); people not listed are hidden there */
+const SEATS={cafe:{Z:-1.15,M:0,L:1.15},lab:{L:-1.1,M:0}};
+const LUNCH=[['L','Did you see the last goal? Look!'],['M','Yes! He went past two defenders and then, boom, top corner!'],
+  ['Z','Wait, the one with the red boots?'],['M','No, the other one, number nine. He’s so fast.'],['Z','Want to trade my cookie for your apple?'],['M','Deal!']];
+const LAB=[['R','Using the report, explain why the steep slope lost more soil.'],['M','The steep… yielded 14. The gentle… retained? I don’t know what to write.']];
+const OTHER=[['R','Show me with the trays. You can talk it through with Lucas first, in Spanish if you like.'],
+  ['M','Mira, aquí el agua baja más rápido y se lleva más tierra.'],['M','The water runs faster on the steep one, so it carries more soil away.']];
+const Q1=[
+  {t:'Maybe so. Move him to an easier science group until his English improves.',ok:false,fb:'This reads a language gap as a lack of ability, and lowers the science for him. The trays showed he understands the cause.'},
+  {t:'His everyday fluency does not include academic language yet. The reasoning is there; the language of the report is not.',ok:true,fb:'Yes. Conversational fluency is supported by context; academic language is not acquired that way, and needs to be taught on purpose.'},
+  {t:'He should stop using Spanish in class so his English catches up faster.',ok:false,fb:'His first language is where his reasoning came out first. It is a resource for learning the science, not an obstacle.'}];
+const Q2=[
+  {t:'Introduce “sediment”, “retain” and “erosion” with the trays in front of him, before the reading.',ok:true,fb:'Keeps the science, lowers the language load: the words are tied to something he can see.'},
+  {t:'Give a sentence frame: “The steep slope lost more soil because ___, whereas ___.”',ok:true,fb:'Keeps the science: he still has to state the cause and the contrast, but the connectors are modelled for him.'},
+  {t:'Replace the report with “Steep = more dirt” and skip the written explanation.',ok:false,fb:'This lowers the science, not just the language. He loses the chance to learn to explain with evidence.'},
+  {t:'Let him plan the answer with a partner in Spanish, then write it in English.',ok:true,fb:'Keeps the science and uses his first language to organise the reasoning before writing.'},
+  {t:'Leave the language work to the English-language teacher; science class is for science.',ok:false,fb:'Every field has its own language. Teaching the language of the report is part of teaching science.'}];
+
+/* ---------- state and tabs ---------- */
+const st={step:0,maxStep:0,scene:'cafe',lens:false,lunchDone:false,labDone:false,otherDone:false,q1:null,q2:{}};
+const tabs=[0,1,2].map(i=>$('tab'+i)),steps=[0,1,2].map(i=>$('step'+i));
+function setStep(i){if(i>st.maxStep)return;st.step=i;
+  tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.setAttribute('aria-disabled',k>st.maxStep);t.classList.toggle('done',k<st.maxStep);});
+  steps.forEach((s,k)=>{s.hidden=k!==i;if(k===i)s.scrollTop=0;});
+  goScene(i===0?'cafe':'lab');if(i===2)renderRead();updateLensBtn();}
+function unlock(i){st.maxStep=Math.max(st.maxStep,i);setStep(i);}
+tabs.forEach((t,k)=>t.addEventListener('click',()=>setStep(k)));
+
+/* ---------- dialogue ---------- */
+function caption(h){const c=$('caption');if(!h){c.hidden=true;return;}c.hidden=false;c.innerHTML=h;}
+function play(lines,logEl,done){
+  let k=0;logEl.innerHTML='';
+  const next=()=>{if(k>=lines.length){done&&done();return;}
+    const [who,text]=lines[k++];const p=PEOPLE.find(x=>x.id===who);
+    say(who,text);logEl.insertAdjacentHTML('beforeend','<p><strong>'+p.name+':</strong> “'+text+'”</p>');
+    setTimeout(next,reduceMotion||!G.ok?0:Math.min(3600,1300+text.length*28));};
+  next();
+}
+$('lunchBtn').addEventListener('click',()=>{$('lunchBtn').disabled=true;$('lunchMore').hidden=false;$('lunchLog').hidden=false;
+  play(LUNCH,$('lunchLog'),()=>{st.lunchDone=true;updateLensBtn();if(!G.ok)setLens(true);});});
+$('toLab').addEventListener('click',()=>{setLens(false);unlock(1);});
+$('readBtn').addEventListener('click',()=>{$('readBtn').disabled=true;$('labMore').hidden=false;
+  caption('Ms. Reed: <b>“Using the report, explain why the steep slope lost more soil.”</b>');
+  play(LAB,$('labLog'),()=>{st.labDone=true;updateLensBtn();if(!G.ok)setLens(true);});});
+$('otherBtn').addEventListener('click',()=>{$('otherBtn').disabled=true;setLens(false);
+  caption('Ms. Reed: <b>“Show me with the trays.”</b>');
+  const log=$('labLog');let k=0;
+  const next=()=>{if(k>=OTHER.length){$('otherNote').hidden=false;$('toRead').hidden=false;return;}
+    const [who,text]=OTHER[k++];say(who,text,who==='M'&&k===3);log.insertAdjacentHTML('beforeend','<p><strong>'+PEOPLE.find(x=>x.id===who).name+':</strong> “'+text+'”</p>');
+    setTimeout(next,reduceMotion||!G.ok?0:Math.min(3600,1300+text.length*28));};
+  next();});
+$('toRead').addEventListener('click',()=>{setLens(false);unlock(2);});
+
+/* ---------- lens ---------- */
+function updateLensBtn(){
+  const b=$('lensBtn');const ready=(st.step===0&&st.lunchDone)||(st.step===1&&st.labDone);
+  b.hidden=!ready;
+  b.textContent=st.lens?'Lens on: '+(st.scene==='cafe'?'context cues':'language demands'):'Lens: what carries the meaning?';
+}
+function setLens(on){
+  st.lens=on;$('lensBtn').setAttribute('aria-pressed',on);$('panel').classList.toggle('lensOn',on&&st.scene==='lab');
+  markers.forEach(m=>m.visible=on&&m.userData.scene===st.scene);
+  drawBoard(on&&st.scene==='lab');
+  if(on&&st.scene==='cafe'){$('lunchCues').hidden=false;$('toLab').hidden=false;}
+  if(on&&st.scene==='lab'){$('labCues').hidden=false;$('otherBtn').hidden=false;}
+  updateLensBtn();
+}
+$('lensBtn').addEventListener('click',()=>setLens(!st.lens));
+
+/* ---------- step 3 ---------- */
+function renderRead(){
+  const b1=$('q1');b1.innerHTML='';
+  Q1.forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o.t;b.setAttribute('aria-pressed',st.q1===n);
+    b.addEventListener('click',()=>{st.q1=n;renderRead();});b1.appendChild(b);});
+  if(st.q1!=null){const o=Q1[st.q1];b1.insertAdjacentHTML('beforeend','<div class="note '+(o.ok?'good':'weak')+'"><p><strong>'+(o.ok?'Consistent with the chapter.':'Not quite.')+'</strong> '+o.fb+'</p></div>');}
+  const b2=$('q2');b2.innerHTML='';
+  Q2.forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='card';const seen=st.q2[n];
+    if(seen)b.classList.add(o.ok?'ok':'no');
+    b.innerHTML=o.t+(seen?'<span class="vd"><b>'+(o.ok?'Keeps the science.':'Lowers the bar.')+'</b> '+o.fb+'</span>':'');
+    b.addEventListener('click',()=>{st.q2[n]=true;renderRead();});b2.appendChild(b);});
+  const done=st.q1!=null&&Object.keys(st.q2).length===Q2.length;$('summary').hidden=!done;
+  if(done)$('summary').innerHTML='<p><strong>Fluent here, still learning there.</strong> At lunch, the situation carried much of the meaning. In science, the language had to carry it alone, through technical words, connectors, dense sentences and a genre. Mateo’s difficulty was with that language, not with the science, and the useful adjustments kept the science while supporting the language.</p>';
+}
+
+/* ---------- balloons ---------- */
+const bal={};
+PEOPLE.forEach(p=>{const b=document.createElement('div');b.className='bal';b.hidden=true;b.setAttribute('role','status');$('balloons').appendChild(b);bal[p.id]=b;});
+const sayT={};
+function say(id,text,win){
+  Object.keys(bal).forEach(k=>{if(k!==id)bal[k].hidden=true;});   // one balloon at a time keeps the table readable
+  const b=bal[id],p=PEOPLE.find(x=>x.id===id);clearTimeout(sayT[id]);b.hidden=false;b.style.opacity='1';b.classList.toggle('win',!!win);
+  if(reduceMotion||!G.ok){b.innerHTML='<b>'+p.name+'</b>'+text;return;}
+  b.innerHTML='<b>'+p.name+'</b><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  sayT[id]=setTimeout(()=>{b.innerHTML='<b>'+p.name+'</b>'+text;talk[id]=performance.now()+1800;},650);
+}
+function clearBalloons(){Object.values(bal).forEach(b=>b.hidden=true);}
+
+/* ---------- 3D ---------- */
+const G={ok:typeof THREE!=='undefined'&&typeof THREE.GLTFLoader!=='undefined'};
+const canvas=$('cv');
+let renderer,scene,camera,boardCtx,boardTex;
+const objs={},talk={},mixers=[],markers=[];
+const view={yaw:0,pitch:0,dist:5.6,cx:CX,tx:CX};
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o||{}));}
+function box(w,h,d,m,x,y,z,parent){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(parent||scene).add(b);return b;}
+function cyl(rt,rb,h,m,x,y,z,parent,seg){const c=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||16),m);c.position.set(x,y,z);(parent||scene).add(c);return c;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return {tex:t,ctx:x};}
+function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
+function marker(label,col,x,y,z,sceneName){
+  const {tex}=canvasTex(128,128,(c,w,h)=>{c.fillStyle=col;c.beginPath();c.arc(64,64,58,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#fff';c.stroke();
+    c.fillStyle='#fff';c.font='700 64px "DM Sans", Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,64,68);});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(.32,.32,1);s.position.set(x,y,z);s.visible=false;s.userData.scene=sceneName;s.renderOrder=5;scene.add(s);markers.push(s);
+}
+function cafeteria(){
+  const floor=mat(0xd9d2c4,{roughness:.95});box(9,.04,8,floor,CX,-.02,-.5);
+  const wall=mat(0xf2ede2);box(9,3.6,.1,wall,CX,1.8,-3.2);box(.1,3.6,8,wall,CX-4.5,1.8,-.5);
+  box(9,.9,.03,mat(0xcfaa65),CX,.45,-3.14);
+  // menu board and windows
+  const {tex}=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#2f3b35';c.fillRect(0,0,w,h);c.fillStyle='#f2d98a';c.font='700 40px "DM Sans", Arial, sans-serif';c.fillText('Lunch today',30,60);
+    c.fillStyle='#f4f1e6';c.font='500 30px "DM Sans", Arial, sans-serif';['Tacos','Pasta salad','Apple or cookie'].forEach((t,i)=>c.fillText('• '+t,30,120+i*44));});
+  const mb=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.8),new THREE.MeshBasicMaterial({map:tex}));mb.position.set(CX-2.4,2.1,-3.14);scene.add(mb);
+  [CX+.6,CX+2.6].forEach(x=>{box(1.5,1.2,.04,mat(0xcfe6ef,{roughness:.2}),x,2.0,-3.13);});
+  // table and bench
+  const top=mat(0xe7dfcf),leg=mat(0x8796a0),bench=mat(0x2b9c74);
+  box(3.8,.05,.8,top,CX,.76,.35);[[-1.7,0],[1.7,0]].forEach(p=>box(.06,.74,.6,leg,CX+p[0],.37,.35));
+  box(3.6,.06,.36,bench,CX,.44,-.18);[[-1.6],[1.6]].forEach(p=>box(.06,.42,.3,leg,CX+p[0],.21,-.18));
+  // trays, food, phone
+  const tray=mat(0xc9463b);
+  [-1.15,0,1.15].forEach(x=>{box(.5,.02,.34,tray,CX+x,.79,.42);});
+  const apple=new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),mat(0xc9463b,{roughness:.5}));apple.position.set(CX+.1,.85,.45);scene.add(apple);
+  cyl(.05,.05,.015,mat(0xb98a5e),CX-1.05,.81,.45,null,20);
+  cyl(.07,.06,.04,mat(0xf2d36b),CX-.12,.82,.4,null,20);
+  const phone=box(.1,.012,.19,mat(0x1d1f22),CX+.75,.81,.5);phone.rotation.y=-.4;
+  const scr=canvasTex(64,128,(c,w,h)=>{c.fillStyle='#3e9b52';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(8,20,48,4);c.beginPath();c.arc(40,80,7,0,7);c.fill();});
+  const sm=new THREE.Mesh(new THREE.PlaneGeometry(.085,.17),new THREE.MeshBasicMaterial({map:scr.tex}));sm.rotation.x=-Math.PI/2;sm.rotation.z=.4;sm.position.set(CX+.75,.818,.5);scene.add(sm);
+  // other tables in the back, for a sense of place
+  [[-2.4,-2.2],[2.2,-2.2]].forEach(([x,z])=>{box(1.8,.05,.7,top,CX+x,.76,z);box(.06,.74,.5,leg,CX+x-.8,.37,z);box(.06,.74,.5,leg,CX+x+.8,.37,z);});
+  marker('1','#2b9c74',CX+.75,1.05,.55,'cafe');
+  marker('2','#206582',CX-1.15,1.95,-.1,'cafe');
+  marker('3','#b98a2e',CX,2.15,-.4,'cafe');
+  marker('4','#6a57d6',CX+1.15,1.95,-.1,'cafe');
+}
+function lab(){
+  const floor=mat(0xcfd6d8,{roughness:.95});box(9,.04,8,floor,LX,-.02,-.5);
+  const wall=mat(0xeef2f1);box(9,3.6,.1,wall,LX,1.8,-3.2);box(.1,3.6,8,wall,LX+4.5,1.8,-.5);
+  // the report on the board behind the students
+  const bd=canvasTex(1024,480,()=>{});boardCtx=bd.ctx;boardTex=bd.tex;
+  const board=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.6),new THREE.MeshBasicMaterial({map:boardTex}));board.position.set(LX,2.15,-3.13);scene.add(board);
+  box(3.52,1.72,.04,mat(0x8796a0),LX,2.15,-3.16);drawBoard(false);
+  // lab bench and stools
+  const top=mat(0x2f3b40,{roughness:.6}),side=mat(0xe9e2d4);
+  box(3.2,.06,.8,top,LX,.86,.35);box(3.2,.8,.7,side,LX,.43,.35);
+  [-1.1,0].forEach(x=>{cyl(.17,.17,.05,mat(0x104f6d),LX+x,.46,-.18);cyl(.025,.025,.44,mat(0x8796a0),LX+x,.22,-.18,null,8);});
+  // the erosion trays: steep and gentle, with the sediment cups
+  const soil=mat(0x7a5536,{roughness:1}),trayM=mat(0xdfe6e8,{roughness:.4});
+  [[ -.35,.5],[.45,.18]].forEach(([dx,ang])=>{const g=new THREE.Group();g.position.set(LX+dx,.98,.32);g.rotation.x=0;g.rotation.z=ang*(dx<0?1:-1);scene.add(g);
+    box(.6,.05,.32,trayM,0,0,0,g);box(.56,.05,.28,soil,0,.04,0,g);
+    cyl(.05,.045,.09,mat(0xcfe6ef,{transparent:true,opacity:.7}),dx<0?.38:-.38,-.02,0,g);});
+  cyl(.05,.045,.09,mat(0x9c6b45),LX-.03,.94,.55);cyl(.05,.045,.03,mat(0x9c6b45),LX+.83,.91,.55);
+  // a shelf with beakers
+  box(1.4,.9,.4,mat(0x8a6a4c),LX+3.2,.45,-2.8);
+  [[3.0,0x3a7fae],[3.3,0x2b9c74],[3.55,0xc9463b]].forEach(([x,c])=>cyl(.07,.07,.2,mat(c,{transparent:true,opacity:.75}),LX+x,1.0,-2.8));
+  // lens markers down the left edge of the board, one per kind of language demand
+  [['V','#3a7fae',2.72],['C','#c98a2e',2.42],['S','#6a57d6',2.12],['G','#2b9c74',1.62]].forEach(([l,c,y])=>marker(l,c,LX-1.92,y,-3.0,'lab'));
+}
+/* the report on the board, with the language demands coloured when the lens is on */
+function drawBoard(on){
+  if(!boardCtx)return;const c=boardCtx,w=1024,h=480;
+  c.fillStyle='#fdfefe';c.fillRect(0,0,w,h);
+  c.fillStyle='#1d4f8a';c.font='600 40px "DM Sans", Arial, sans-serif';c.textAlign='left';c.fillText('Erosion trial: lab report',40,60);
+  const COL={v:'#d9ecf7',c:'#f8e3c6',s:'#e6e0fb',g:'#dff1e8'};
+  const lines=[[['Under identical rainfall,','s'],[' the steep slope ',''],['yielded','v'],[' 14 g of ',''],['sediment','v'],[',','']],
+               [['whereas','c'],[' the gentle slope ',''],['retained','v'],[' most of its soil.','']],
+               [['Therefore','c'],[', slope angle ',''],['is associated with','s'],[' greater ',''],['erosion','v'],['.','']]];
+  c.font='500 36px Georgia, serif';
+  lines.forEach((ln,i)=>{let x=40;const y=140+i*62;ln.forEach(([t,k])=>{const tw=c.measureText(t).width;
+    if(on&&k){c.fillStyle=COL[k];c.fillRect(x-3,y-34,tw+6,46);}c.fillStyle='#092f49';c.fillText(t,x,y);x+=tw;});});
+  if(on){c.fillStyle=COL.g;c.fillRect(34,352,w-68,58);}
+  c.fillStyle='#33444f';c.font='600 32px "DM Sans", Arial, sans-serif';c.fillText('Task: Using the report, explain why the steep slope lost more soil.',44,392);
+  boardTex.needsUpdate=true;
+}
+/* The pack keeps the eyebrows in the same "Face" material as the eyes, in light cream: paint the eyebrows
+   with the character's hair colour. Each character gets its own copy of the small face mesh, because clones
+   of the same model share geometry and may have different hair. */
+function fixBrows(obj){
+  let hair=null;obj.traverse(m=>{if(!m.isMesh||hair)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.name==='Hair')hair=x.color;});});
+  if(!hair)return;
+  obj.traverse(m=>{
+    if(!m.isMesh||Array.isArray(m.material)||m.material.name!=='Face')return;
+    m.geometry=m.geometry.clone();const p=m.geometry.attributes.position,n=p.count,col=new Float32Array(n*3),face=m.material.color.clone();
+    for(let i=0;i<n;i++){const c=p.getY(i)>2.66?hair:face;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+    m.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
+    m.material.vertexColors=true;m.material.color.setRGB(1,1,1);m.material.needsUpdate=true;
+  });
+}
+function dress(obj,p){
+  obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();const n=m.material.name;
+    if(n==='Skin')m.material.color.copy(lin(p.skin));else if(n==='Hair')m.material.color.copy(lin(p.hair));
+    else if(n==='Shirt'&&p.shirt)m.material.color.copy(lin(p.shirt));else if(n==='Pants'&&p.pants)m.material.color.copy(lin(p.pants));
+    else if(n==='Black'&&p.suit)m.material.color.copy(lin(p.suit));
+    m.frustumCulled=false;});
+  fixBrows(obj);
+}
+function loadGLB(url){return new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));}
+async function buildScene(){
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f1);
+  camera=new THREE.PerspectiveCamera(42,1,.05,60);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9ad98,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(2,7,5);scene.add(dl);
+  cafeteria();lab();
+  const gl=await Promise.all(PEOPLE.map(p=>loadGLB(MODEL_BASE+p.model+'.glb')));
+  gl.forEach((g,i)=>{const p=PEOPLE[i];const o=g.scene;dress(o,p);o.scale.setScalar(p.sc);scene.add(o);
+    const clip=g.animations.find(a=>a.name===(p.stand?'Idle':'Seated'))||g.animations[0];
+    const mx=new THREE.AnimationMixer(o);if(clip)mx.clipAction(clip).play();mx.update(0);mixers.push(mx);
+    let head=null;o.traverse(b=>{if(b.isBone&&b.name==='Head')head=b;});
+    objs[p.id]={o,p,head:head?{b:head,rx:head.rotation.x,ry:head.rotation.y}:null,anchor:new THREE.Vector3()};});
+  // Ms. Reed stands beside the bench, turned towards Mateo
+  const R=objs.R;R.o.position.set(LX+1.8,0,-1.15);R.o.rotation.y=-.95;R.anchor.set(LX+1.8,1.95,-1.15);
+  placePeople('cafe');
+}
+function placePeople(sc){
+  const seats=SEATS[sc],cx=sc==='cafe'?CX:LX;
+  ['M','L','Z'].forEach(id=>{const O=objs[id];if(!O)return;const x=seats[id];
+    O.o.visible=x!==undefined;if(x===undefined)return;
+    const yoff=.465-.39*O.p.sc;O.o.position.set(cx+x,yoff,.42*O.p.sc-.18);O.o.rotation.y=0;
+    O.anchor.set(cx+x,yoff+2.4*O.p.sc,-.18);});
+  if(objs.R)objs.R.o.visible=sc==='lab';
+}
+function goScene(sc){
+  if(st.scene===sc)return;st.scene=sc;clearBalloons();caption(null);setLens(false);
+  if(!G.ok||!scene)return;
+  placePeople(sc);view.tx=sc==='cafe'?CX:LX;if(reduceMotion)view.cx=view.tx;view.yaw=0;view.pitch=0;
+}
+function applyCam(){
+  const y=view.yaw,p=.33+view.pitch,t=new THREE.Vector3(view.cx,1.0+.3*Math.max(0,Math.min(1,(view.cx-CX)/(LX-CX))),-.2);
+  camera.position.set(t.x+Math.sin(y)*Math.cos(p)*view.dist,t.y+Math.sin(p)*view.dist,t.z+Math.cos(y)*Math.cos(p)*view.dist);camera.lookAt(t);
+}
+const tmp=G.ok?new THREE.Vector3():null;
+function placeBalloons(){
+  const r=canvas.getBoundingClientRect();
+  Object.keys(bal).forEach(id=>{const b=bal[id],O=objs[id];if(b.hidden||!O)return;
+    if(!O.o.visible){b.hidden=true;return;}
+    tmp.copy(O.anchor).project(camera);
+    const x=(tmp.x*.5+.5)*r.width,y=(-tmp.y*.5+.5)*r.height,half=b.offsetWidth/2;
+    b.style.left=Math.max(half+6,Math.min(r.width-half-6,x))+'px';b.style.top=Math.max(b.offsetHeight+18,y)+'px';});
+}
+let lastT=0;
+function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
+  mixers.forEach(m=>m.update(dt));
+  view.cx+=(view.tx-view.cx)*Math.min(1,dt*3.2);
+  Object.keys(objs).forEach(id=>{const h=objs[id].head;if(!h)return;const on=now<(talk[id]||0);
+    h.b.rotation.x=h.rx+(on?Math.sin(now*.011)*.07:0);h.b.rotation.y=h.ry+(on?Math.sin(now*.004)*.08:0);});
+  applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
+function resize(){if(!renderer)return;const r=canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=r.width/Math.max(1,r.height);
+  view.dist=camera.aspect<1.2?7.4:5.8;camera.updateProjectionMatrix();}
+
+/* turning the view */
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;view.yaw=Math.max(-.6,Math.min(.6,drag.yaw-(e.clientX-drag.x)*.003));view.pitch=Math.max(-.2,Math.min(.4,drag.pitch+(e.clientY-drag.y)*.0025));});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('keydown',e=>{const k=e.key;let u=true;
+  if(k==='ArrowLeft')view.yaw=Math.min(.6,view.yaw+.05);else if(k==='ArrowRight')view.yaw=Math.max(-.6,view.yaw-.05);
+  else if(k==='ArrowUp')view.pitch=Math.min(.4,view.pitch+.04);else if(k==='ArrowDown')view.pitch=Math.max(-.2,view.pitch-.04);else u=false;if(u)e.preventDefault();});
+$('viewBtn').addEventListener('click',()=>{view.yaw=0;view.pitch=0;});
+
+/* ---------- height and full screen (as in the other labs) ---------- */
+let lastH=0;
+function postHeight(){const h=Math.ceil($('lab').getBoundingClientRect().height);if(Math.abs(h-lastH)<3)return;lastH=h;try{parent.postMessage({type:'language-lab-height',height:h},'*');}catch(e){}}
+function fitHeight(){const sh=(window.screen&&screen.availHeight)||900,narrow=document.documentElement.clientWidth<860;
+  document.documentElement.style.setProperty('--appH',(narrow?Math.max(700,Math.min(900,sh-110)):Math.max(600,Math.min(760,sh-250)))+'px');}
+const stageEl=$('stage'),fsBtn=$('fsBtn');let hostFrame=null,hostStyle='';try{hostFrame=window.frameElement;}catch(e){}
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function syncFs(){const on=fsEl()===stageEl||stageEl.classList.contains('fs-fallback');stageEl.classList.toggle('fs-on',on);fsBtn.textContent=on?'Exit full screen':'Full screen';fsBtn.setAttribute('aria-pressed',on);setTimeout(resize,60);}
+function stretchHost(on){if(!hostFrame)return;try{if(on){hostStyle=hostFrame.getAttribute('style')||'';hostFrame.style.cssText=hostStyle+';position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;border:0;background:#fbfcfc';}else hostFrame.setAttribute('style',hostStyle);}catch(e){}}
+function fbOn(){stretchHost(true);stageEl.classList.add('fs-fallback');syncFs();}
+function fbOff(){stageEl.classList.remove('fs-fallback');stretchHost(false);syncFs();}
+fsBtn.addEventListener('click',()=>{if(fsEl()===stageEl){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(stageEl.classList.contains('fs-fallback')){fbOff();return;}
+  const req=stageEl.requestFullscreen||stageEl.webkitRequestFullscreen;if(req){try{const p=req.call(stageEl);if(p&&p.catch)p.catch(fbOn);}catch(e){fbOn();}}else fbOn();});
+document.addEventListener('fullscreenchange',syncFs);document.addEventListener('webkitfullscreenchange',syncFs);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stageEl.classList.contains('fs-fallback'))fbOff();});
+$('resetBtn').addEventListener('click',()=>location.reload());
+window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
+
+/* ---------- boot ---------- */
+fitHeight();setStep(0);
+const ready=()=>{$('loading').hidden=true;$('lunchBtn').disabled=false;};
+if(G.ok){
+  buildScene().then(()=>{ready();resize();requestAnimationFrame(loop);})
+    .catch(err=>{console.error(err);G.ok=false;ready();$('fallback').hidden=false;canvas.hidden=true;});
+}else{ready();$('fallback').hidden=false;canvas.hidden=true;}
+postHeight();setTimeout(postHeight,400);
+})();
+</script>
+</body>
+</html>
