@@ -137,6 +137,11 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 
+.endcard{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:#092f4973}
+.endbox{width:min(460px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:14px;border-top:4px solid var(--gold);padding:18px 20px;box-shadow:0 12px 32px #092f4940}
+.endbox h3{font-family:var(--serif);color:var(--title);font-size:1.2rem;margin:2px 0 10px}
+.endbox ul{margin:0 0 14px;padding-left:18px}.endbox li{font-size:.86rem;margin:0 0 6px}
+.endbtns{display:flex;gap:14px;align-items:center}.endbtns .act{width:auto;margin:0}
 .lens{position:absolute;left:12px;bottom:40px;z-index:6;font:inherit;font-size:.8rem;font-weight:700;color:#fff;background:var(--primary);border:0;border-radius:999px;padding:8px 15px;cursor:pointer;box-shadow:0 2px 8px #092f4933}
 .lens[aria-pressed="true"]{background:var(--gold);color:var(--title)}
 .cues{list-style:none;margin:0 0 10px;padding:0}
@@ -147,8 +152,10 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .report .task{display:block;margin-top:6px;font-family:var(--sans);font-size:.82rem;font-weight:600}
 .report mark{background:none;color:inherit;border-radius:4px;padding:0 2px}
 .lensOn .report mark.v{background:#d9ecf7}.lensOn .report mark.c{background:#f8e3c6}.lensOn .report mark.s{background:#e6e0fb}.lensOn .report mark.g{background:#dff1e8}
-.card{display:block;width:100%;text-align:left;font:inherit;font-size:.85rem;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 12px;margin:0 0 7px;cursor:pointer}
-.card:hover{border-color:var(--primary)}
+.card{display:block;width:100%;text-align:left;font-size:.85rem;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 12px;margin:0 0 7px}
+.card .ct{display:block}
+.card .sort{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.card .sort .chip{font-size:.76rem;padding:5px 11px}
 .card .vd{display:block;margin-top:5px;font-size:.8rem;color:var(--text)}
 .card .vd b{color:var(--title)}
 .card.ok{border-color:var(--ok);background:var(--ok-bg)}.card.no{border-color:#efcdc8;background:var(--bad-bg)}
@@ -176,6 +183,19 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
       </div>
       <button class="lens" id="lensBtn" type="button" aria-pressed="false" hidden>Lens: what carries the meaning?</button>
       <div class="hint" id="hint">Drag to turn the view.</div>
+      <div class="endcard" id="endcard" hidden role="dialog" aria-labelledby="endTitle">
+        <div class="endbox">
+          <span class="kicker">Lab complete</span>
+          <h3 id="endTitle">Fluent here, still learning there</h3>
+          <ul>
+            <li>At lunch, the situation carried much of the meaning: things in view, gestures, a shared topic, instant repair.</li>
+            <li>In science, the language had to carry it alone: technical words, connectors, dense sentences, a genre.</li>
+            <li>Mateo understood the science; what he still needs is the language of the report, taught on purpose, without lowering the science.</li>
+          </ul>
+          <p class="small">You can close this and continue with the chapter.</p>
+          <div class="endbtns"><button class="act" id="endBack" type="button">Close</button><button class="link" id="endReview" type="button">Start over</button></div>
+        </div>
+      </div>
       <div class="loading" id="loading">Loading the school…</div>
       <div class="fallback" id="fallback" hidden>The 3D scene could not start in this browser. Every step works in the panel, and all the dialogue appears there.</div>
     </div>
@@ -236,7 +256,7 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
         <h5>What would you tell her?</h5>
         <div id="q1"></div>
         <h5>Which adjustments keep the science and lower the language load?</h5>
-        <p class="small">Select each one to see.</p>
+        <p class="small">Decide for each one first: does it keep the science, or lower the bar? Then you see why. The lab ends when you have sorted all five.</p>
         <div id="q2"></div>
         <div class="note" id="summary" hidden></div>
       </section>
@@ -268,15 +288,15 @@ const LAB=[['R','Using the report, explain why the steep slope lost more soil.']
 const OTHER=[['R','Show me with the trays. You can talk it through with Lucas first, in Spanish if you like.'],
   ['M','Mira, aquí el agua baja más rápido y se lleva más tierra.'],['M','The water runs faster on the steep one, so it carries more soil away.']];
 const Q1=[
-  {t:'Maybe so. Move him to an easier science group until his English improves.',ok:false,fb:'This reads a language gap as a lack of ability, and lowers the science for him. The trays showed he understands the cause.'},
-  {t:'His everyday fluency does not include academic language yet. The reasoning is there; the language of the report is not.',ok:true,fb:'Yes. Conversational fluency is supported by context; academic language is not acquired that way, and needs to be taught on purpose.'},
-  {t:'He should stop using Spanish in class so his English catches up faster.',ok:false,fb:'His first language is where his reasoning came out first. It is a resource for learning the science, not an obstacle.'}];
+  {t:'His spoken English is fine, so the gap is in the science. Go over the erosion concepts with him again.',ok:false,fb:'The trays showed he already understands the cause. Re-teaching the science misses what is actually missing: the language of the report.'},
+  {t:'His fluency is for talk that leans on context. The language of the report is a different skill, and it needs teaching.',ok:true,fb:'Conversational fluency is supported by context; academic language is not acquired that way, and needs to be taught on purpose.'},
+  {t:'He needs more time with English. Give him a few months before asking for written explanations.',ok:false,fb:'Academic language does not simply arrive with time. Waiting delays it; it grows when it is taught inside the subject.'}];
 const Q2=[
-  {t:'Introduce “sediment”, “retain” and “erosion” with the trays in front of him, before the reading.',ok:true,fb:'Keeps the science, lowers the language load: the words are tied to something he can see.'},
-  {t:'Give a sentence frame: “The steep slope lost more soil because ___, whereas ___.”',ok:true,fb:'Keeps the science: he still has to state the cause and the contrast, but the connectors are modelled for him.'},
-  {t:'Replace the report with “Steep = more dirt” and skip the written explanation.',ok:false,fb:'This lowers the science, not just the language. He loses the chance to learn to explain with evidence.'},
-  {t:'Let him plan the answer with a partner in Spanish, then write it in English.',ok:true,fb:'Keeps the science and uses his first language to organise the reasoning before writing.'},
-  {t:'Leave the language work to the English-language teacher; science class is for science.',ok:false,fb:'Every field has its own language. Teaching the language of the report is part of teaching science.'}];
+  {t:'Introduce “sediment”, “retain” and “erosion” with the trays in front of him, before the reading.',ok:true,fb:'The words are tied to something he can see, so the language load drops and the science stays the same.'},
+  {t:'Give a sentence frame: “The steep slope lost more soil because ___, whereas ___.”',ok:true,fb:'He still has to state the cause and the contrast; only the connectors are modelled for him.'},
+  {t:'Give him a simplified version of the report without the technical words, so he can focus on the science.',ok:false,fb:'It feels supportive, but it removes exactly the language he needs to learn. Support the words; do not take them away.'},
+  {t:'Let him plan the answer with a partner in Spanish, then write it in English.',ok:true,fb:'His first language organises the reasoning; the written answer is still the full task.'},
+  {t:'Send the writing part to the English-language teacher, and grade only his understanding of the content.',ok:false,fb:'Every field has its own language. Explaining with evidence is part of science, so teaching it belongs in science class too.'}];
 
 /* ---------- state and tabs ---------- */
 const st={step:0,maxStep:0,scene:'cafe',lens:false,lunchDone:false,labDone:false,otherDone:false,q1:null,q2:{}};
@@ -336,12 +356,19 @@ function renderRead(){
     b.addEventListener('click',()=>{st.q1=n;renderRead();});b1.appendChild(b);});
   if(st.q1!=null){const o=Q1[st.q1];b1.insertAdjacentHTML('beforeend','<div class="note '+(o.ok?'good':'weak')+'"><p><strong>'+(o.ok?'Consistent with the chapter.':'Not quite.')+'</strong> '+o.fb+'</p></div>');}
   const b2=$('q2');b2.innerHTML='';
-  Q2.forEach((o,n)=>{const b=document.createElement('button');b.type='button';b.className='card';const seen=st.q2[n];
-    if(seen)b.classList.add(o.ok?'ok':'no');
-    b.innerHTML=o.t+(seen?'<span class="vd"><b>'+(o.ok?'Keeps the science.':'Lowers the bar.')+'</b> '+o.fb+'</span>':'');
-    b.addEventListener('click',()=>{st.q2[n]=true;renderRead();});b2.appendChild(b);});
+  /* the student sorts each adjustment before seeing the explanation */
+  Q2.forEach((o,n)=>{const d=document.createElement('div');d.className='card';const pick=st.q2[n];
+    if(pick!=null)d.classList.add(o.ok?'ok':'no');
+    let h='<span class="ct">'+o.t+'</span>';
+    if(pick==null)h+='<span class="sort"><button type="button" class="chip" data-v="1">Keeps the science</button><button type="button" class="chip" data-v="0">Lowers the bar</button></span>';
+    else h+='<span class="vd"><b>'+((pick===o.ok)?'Yes: it ':'Not quite: it ')+(o.ok?'keeps the science.':'lowers the bar.')+'</b> '+o.fb+'</span>';
+    d.innerHTML=h;
+    d.querySelectorAll('.sort .chip').forEach(c=>c.addEventListener('click',()=>{st.q2[n]=c.dataset.v==='1';renderRead();}));
+    b2.appendChild(d);});
   const done=st.q1!=null&&Object.keys(st.q2).length===Q2.length;$('summary').hidden=!done;
-  if(done)$('summary').innerHTML='<p><strong>Fluent here, still learning there.</strong> At lunch, the situation carried much of the meaning. In science, the language had to carry it alone, through technical words, connectors, dense sentences and a genre. Mateo’s difficulty was with that language, not with the science, and the useful adjustments kept the science while supporting the language.</p>';
+  if(done&&!st.ended){st.ended=true;setTimeout(()=>{$('endcard').hidden=false;$('endBack').focus();},500);}
+  const agree=Q2.filter((o,n)=>st.q2[n]===o.ok).length;
+  if(done)$('summary').innerHTML='<p class="small">You sorted '+agree+' of 5 adjustments as the chapter would.</p><p><strong>Fluent here, still learning there.</strong> At lunch, the situation carried much of the meaning. In science, the language had to carry it alone, through technical words, connectors, dense sentences and a genre. Mateo’s difficulty was with that language, not with the science, and the useful adjustments kept the science while supporting the language.</p>';
 }
 
 /* ---------- balloons ---------- */
@@ -413,12 +440,34 @@ function lab(){
   const top=mat(0x2f3b40,{roughness:.6}),side=mat(0xe9e2d4);
   box(3.2,.06,.8,top,LX,.86,.35);box(3.2,.8,.7,side,LX,.43,.35);
   [-1.1,0].forEach(x=>{cyl(.17,.17,.05,mat(0x104f6d),LX+x,.46,-.18);cyl(.025,.025,.44,mat(0x8796a0),LX+x,.22,-.18,null,8);});
-  // the erosion trays: steep and gentle, with the sediment cups
-  const soil=mat(0x7a5536,{roughness:1}),trayM=mat(0xdfe6e8,{roughness:.4});
-  [[ -.35,.5],[.45,.18]].forEach(([dx,ang])=>{const g=new THREE.Group();g.position.set(LX+dx,.98,.32);g.rotation.x=0;g.rotation.z=ang*(dx<0?1:-1);scene.add(g);
-    box(.6,.05,.32,trayM,0,0,0,g);box(.56,.05,.28,soil,0,.04,0,g);
-    cyl(.05,.045,.09,mat(0xcfe6ef,{transparent:true,opacity:.7}),dx<0?.38:-.38,-.02,0,g);});
-  cyl(.05,.045,.09,mat(0x9c6b45),LX-.03,.94,.55);cyl(.05,.045,.03,mat(0x9c6b45),LX+.83,.91,.55);
+  /* The erosion model: two trays of soil on the bench, one propped up steeply and one gently, each draining
+     into a clear cup at its lower end. The cup under the steep tray holds much more sediment (14 g vs 5 g). */
+  const BT=.89;   // bench top
+  const soil=mat(0x5e3f26,{roughness:1}),soilD=mat(0x4a311d,{roughness:1}),trayM=mat(0xe3e8ea,{roughness:.45}),wood=mat(0xb98a5e);
+  const glass=new THREE.MeshStandardMaterial({color:0xe8f4f8,transparent:true,opacity:.35,roughness:.1,depthWrite:false});
+  function trayRig(hx,hy,lx,ly,fill,label){
+    const dx=lx-hx,dy=ly-hy,L=Math.hypot(dx,dy),g=new THREE.Group();
+    // orient the tray from its left end to its right end, so the soil side always faces up
+    const left=hx<lx?[hx,hy]:[lx,ly],right=hx<lx?[lx,ly]:[hx,hy];
+    g.position.set((hx+lx)/2,(hy+ly)/2,.3);g.rotation.z=Math.atan2(right[1]-left[1],right[0]-left[0]);scene.add(g);
+    // a shallow tray with walls, filled with soil and a few clods
+    box(L,.02,.3,trayM,0,-.03,0,g);box(L,.07,.02,trayM,0,0,-.14,g);box(L,.07,.02,trayM,0,0,.14,g);box(.02,.07,.3,trayM,-L/2,0,0,g);
+    box(L-.04,.035,.26,soil,0,-.005,0,g);
+    for(let k=0;k<7;k++)box(.05,.03,.05,soilD,-L/2+.08+k*(L-.16)/6,.02,((k*37)%5-2)*.04,g);
+    // wooden block propping up the high end, and a small one under the low end
+    box(.12,hy-BT-.04,.26,wood,hx+(dx>0?.06:-.06),BT+(hy-BT-.04)/2,.3);
+    // clear cup at the low end with the sediment that washed out
+    const cx=lx+(dx>0?.09:-.09);
+    cyl(.055,.045,.13,glass,cx,BT+.065,.3,null,24);
+    cyl(.05,.043,fill,mat(0x8a5f3c,{roughness:1}),cx,BT+fill/2+.003,.3,null,24);
+    // a label card in front of the cup
+    const {tex}=canvasTex(256,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#cbdce1';c.lineWidth=4;c.strokeRect(2,2,w-4,h-4);
+      c.fillStyle='#092f49';c.font='700 30px "DM Sans", Arial, sans-serif';c.textAlign='center';c.fillText(label,w/2,43);});
+    const card=new THREE.Mesh(new THREE.PlaneGeometry(.34,.085),new THREE.MeshBasicMaterial({map:tex}));
+    card.position.set((hx+lx)/2,BT+.05,.58);card.rotation.x=-.5;scene.add(card);
+  }
+  trayRig(LX-.95,BT+.40,LX-.22,BT+.08,.085,'Steep · 14 g');
+  trayRig(LX+.95,BT+.17,LX+.22,BT+.08,.03,'Gentle · 5 g');
   // a shelf with beakers
   box(1.4,.9,.4,mat(0x8a6a4c),LX+3.2,.45,-2.8);
   [[3.0,0x3a7fae],[3.3,0x2b9c74],[3.55,0xc9463b]].forEach(([x,c])=>cyl(.07,.07,.2,mat(c,{transparent:true,opacity:.75}),LX+x,1.0,-2.8));
@@ -546,6 +595,8 @@ fsBtn.addEventListener('click',()=>{if(fsEl()===stageEl){(document.exitFullscree
 document.addEventListener('fullscreenchange',syncFs);document.addEventListener('webkitfullscreenchange',syncFs);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stageEl.classList.contains('fs-fallback'))fbOff();});
 $('resetBtn').addEventListener('click',()=>location.reload());
+$('endBack').addEventListener('click',()=>{$('endcard').hidden=true;try{parent.postMessage({type:'language-lab-complete'},'*');}catch(e){}});
+$('endReview').addEventListener('click',()=>location.reload());
 window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
 
 /* ---------- boot ---------- */
