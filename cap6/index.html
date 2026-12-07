@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Same Mistake, Two Rooms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* identity shared with the Production Architecture Lab */
+  --gold:#cfaa65; --label:#206582; --title:#092f49; --text:#33444f; --muted:#677884;
+  --line:#d9e6ea; --line2:#cbdce1; --tile:#eef4f5; --item:#f8fbfb;
+  --primary:#104f6d; --primary-h:#0b3d55; --bad:#c9463b; --bad-bg:#fcf0ee; --ok:#2b9c74; --ok-bg:#ecf7f2;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:"DM Sans",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55}
+[hidden]{display:none!important}
+
+/* the whole element is one card, with the gold edge around all of it */
+.lab{position:relative;max-width:1240px;margin:0 auto;height:var(--appH,680px);display:flex;flex-direction:column;
+  background:#fff;border:1.5px solid var(--gold);border-top-width:4px;border-radius:16px;padding:16px 20px 18px}
+.head{display:grid;grid-template-columns:1fr auto;gap:0 24px;align-items:start;margin-bottom:12px;flex:none}
+.kicker{display:block;font-size:.76rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:4px}
+.head h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.2;margin:0 0 6px;color:var(--title)}
+.head .q{grid-column:1/-1;margin:0;max-width:98ch;font-size:.92rem}
+.head .note-ill{grid-column:1/-1;margin:2px 0 0;font-size:.78rem;color:var(--muted)}
+.reset{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:7px 15px;cursor:pointer}
+.reset:hover{border-color:var(--primary);background:var(--tile)}
+
+.stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
+.viewport{position:relative;min-height:0;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#eef2f1}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv:active{cursor:grabbing}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
+.views{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:6}
+.views button{font:inherit;font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.views button:hover{border-color:var(--primary);background:var(--tile)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:.74rem;color:var(--muted);background:#ffffffd9;padding:3px 10px;border-radius:999px;pointer-events:none;z-index:6}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#eef2f1;color:var(--title);font-weight:600;font-size:.9rem;z-index:8}
+.fallback{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,86%);text-align:center;color:var(--title);font-size:.9rem;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:16px 18px;z-index:8}
+.roomtag{position:absolute;left:12px;top:10px;background:#fff;border:1px solid var(--line2);border-left:3px solid var(--gold);border-radius:10px;padding:6px 12px;font-size:.8rem;font-weight:700;color:var(--title);z-index:5}
+
+/* speech and thought balloons */
+.balloons{position:absolute;inset:0;pointer-events:none;z-index:4}
+.bal{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:var(--text);border:1.5px solid var(--line2);border-radius:14px;
+  padding:7px 11px;font-size:.8rem;line-height:1.38;box-shadow:0 3px 10px #092f491f;width:220px;margin-top:-10px}
+.bal::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:#fff;border-right:1.5px solid var(--line2);border-bottom:1.5px solid var(--line2);transform:translateX(-50%) rotate(45deg)}
+.bal b{display:block;color:var(--title);font-size:.78rem}
+.bal .dots{display:inline-flex;gap:3px}
+.bal .dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}
+.bal .dots i:nth-child(2){animation-delay:.15s}.bal .dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+/* a thought balloon: dashed, with small bubbles instead of a tail, and the "room to think" meter */
+.bal.think{border-style:dashed;border-color:#8a99a3;background:#fbfcfc;font-style:italic;width:230px}
+.bal.think::after{width:10px;height:10px;border:1.5px dashed #8a99a3;border-radius:50%;transform:translateX(-50%);bottom:-15px;background:#fbfcfc}
+.bal.think b{font-style:normal}
+.meter{display:block;margin-top:6px;font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted)}
+.meter span{display:block;height:8px;border-radius:999px;background:#e3eaec;margin-top:3px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--ok);transition:width 1.6s ease,background-color 1.6s ease}
+.meter.low i{background:var(--bad)}
+
+.panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.steps{display:flex;gap:4px;background:var(--tile);padding:4px;border-radius:10px;flex:none}
+.steps button{flex:1;font:inherit;font-size:.8rem;font-weight:700;line-height:1.2;color:var(--muted);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 4px;cursor:pointer}
+.steps button .n{margin-right:4px}
+.steps button[aria-selected="true"]{background:#fff;color:var(--title);border-color:var(--line2)}
+.steps button[aria-disabled="true"]{cursor:not-allowed;opacity:.5}
+.steps button.done .n::after{content:"✓";color:var(--ok);margin-left:3px}
+.step{padding:12px 2px 4px 0;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.step h3{font-family:var(--serif);font-weight:700;font-size:1.12rem;margin:0 0 6px;line-height:1.25;color:var(--title)}
+.step h5{margin:10px 0 6px;font-size:.84rem;color:var(--title)}
+.step p{margin:0 0 8px;font-size:.87rem}
+.step p.task{color:var(--title);font-weight:600}
+.act{display:block;width:100%;font:inherit;font-size:.86rem;font-weight:700;border:0;border-radius:8px;padding:10px 18px;background:var(--primary);color:#fff;cursor:pointer;margin:4px 0 8px}
+.act:hover{background:var(--primary-h)}
+.act:disabled{background:var(--line2);color:var(--muted);cursor:not-allowed}
+.link{font:inherit;font-size:.78rem;font-weight:700;color:var(--label);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.note{background:var(--item);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:2px 0 8px;font-size:.84rem}
+.note p{margin:0 0 5px;font-size:.84rem}.note p:last-child{margin:0}
+.note strong{color:var(--title)}
+.note.good{background:var(--ok-bg);border-color:#bfe3d3}
+.note.weak{background:var(--bad-bg);border-color:#efcdc8}
+.small{font-size:.78rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chip{font:inherit;font-size:.8rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px;cursor:pointer}
+.chip:hover{border-color:var(--primary);background:var(--tile)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip:disabled{cursor:default}
+.chip:disabled:not([aria-pressed="true"]){opacity:.55}
+.log{border-left:3px solid var(--line2);padding:1px 0 1px 10px;margin:0 0 8px}
+.log p{margin:0 0 4px;font-size:.8rem}
+.cues{list-style:none;margin:0 0 8px;padding:0}
+.cues li{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin:0 0 6px;font-size:.83rem;background:#fff}
+.cues li i{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-weight:700;font-size:.74rem;display:flex;align-items:center;justify-content:center}
+.cues li b{color:var(--title)}
+.card{border:1px solid var(--line2);border-radius:12px;padding:11px 13px;margin:0 0 8px;background:#fff;font-size:.88rem;color:var(--title)}
+.card .ct{display:block}
+.card .sort{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.card .vd{display:block;margin-top:7px;font-size:.83rem;color:var(--text)}
+.card .vd b{color:var(--title)}
+.card.ok{border-color:var(--ok);background:var(--ok-bg)}.card.no{border-color:#efcdc8;background:var(--bad-bg)}
+.prog{display:flex;gap:5px;margin:0 0 8px}.prog i{flex:1;height:5px;border-radius:999px;background:var(--line)}.prog i.on{background:var(--primary)}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.lens{position:absolute;left:12px;bottom:40px;z-index:6;font:inherit;font-size:.8rem;font-weight:700;color:#fff;background:var(--primary);border:0;border-radius:999px;padding:8px 15px;cursor:pointer;box-shadow:0 2px 8px #092f4933}
+.lens[aria-pressed="true"]{background:var(--gold);color:var(--title)}
+
+.stage.fs-on{background:#fbfcfc;padding:16px;width:100%;height:100%;grid-template-columns:minmax(0,1fr) minmax(340px,420px)}
+.stage.fs-fallback{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100vh;height:100dvh}
+@media (max-height:700px) and (min-width:861px){ .head .q,.head .note-ill{display:none} }
+@media (max-width:860px){
+  .lab{padding:10px 10px 12px;border-radius:14px}
+  .stage,.stage.fs-on{grid-template-columns:1fr;grid-template-rows:minmax(0,.9fr) minmax(0,1.1fr);gap:10px}
+  .head{margin-bottom:8px}.head h2{font-size:1.12rem;margin:0}
+  .head .q,.head .note-ill,.hint{display:none}
+  .views button{padding:5px 10px;font-size:.72rem}
+  .roomtag{font-size:.72rem;top:auto;bottom:8px;left:8px;padding:4px 10px}
+  .bal{width:160px;font-size:.7rem;padding:5px 9px}.bal.think{width:170px}
+  .steps button{padding:6px 2px;font-size:.72rem}
+  .step{padding-top:9px}
+  .step h3{font-size:1.02rem;margin-bottom:4px}
+  .step p,.note,.note p,.cues li{font-size:.8rem}
+  .cues li{padding:5px 8px;margin-bottom:5px}
+  .act{padding:9px 14px;margin:2px 0 6px}
+  .lens{top:auto;bottom:8px;left:auto;right:8px;font-size:.72rem;padding:6px 12px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
+
+.endcard{position:absolute;inset:0;z-index:10;border-radius:14px;display:flex;align-items:center;justify-content:center;padding:16px;background:#092f4973}
+.endbox{width:min(460px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:14px;border-top:4px solid var(--gold);padding:18px 20px;box-shadow:0 12px 32px #092f4940}
+.endbox h3{font-family:var(--serif);color:var(--title);font-size:1.2rem;margin:2px 0 10px}
+.endbox ul{margin:0 0 14px;padding-left:18px}.endbox li{font-size:.86rem;margin:0 0 6px}
+.endbtns{display:flex;gap:14px;align-items:center}.endbtns .act{width:auto;margin:0}
+@media (max-width:860px){.endbox{padding:14px 16px}.endbox li{font-size:.78rem;margin-bottom:4px}.endbox h3{font-size:1.02rem;margin-bottom:6px}}
+</style>
+</head>
+<body>
+<div class="lab" id="lab">
+  <header class="head">
+    <div><span class="kicker">Chapter 6 Lab · Mistakes, classroom climate and learning</span>
+    <h2>Same Mistake, Two Rooms</h2></div>
+    <button class="reset" id="resetBtn" type="button">Start over</button>
+    <p class="q">One student makes the same mistake in two classrooms. Only the teacher’s response changes. Use the lens to see what happens inside him, and what it does to the next day.</p>
+    <p class="note-ill">Fictional case. The students, teachers and classrooms are illustrative.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="viewport" id="viewport">
+      <canvas id="cv" tabindex="0" aria-label="Three-dimensional scene: two identical Grade 7 math classrooms, Room A and Room B. Drag or use the arrow keys to turn the view."></canvas>
+      <div class="balloons" id="balloons"></div>
+      <div class="roomtag" id="roomtag">Room A</div>
+      <div class="views" role="group" aria-label="View controls">
+        <button type="button" id="viewBtn">Reset view</button>
+        <button type="button" id="fsBtn" aria-pressed="false">Full screen</button>
+      </div>
+      <button class="lens" id="lensBtn" type="button" aria-pressed="false" hidden>Lens: what is Jonah thinking?</button>
+      <div class="hint" id="hint">Drag to turn the view.</div>
+      <div class="loading" id="loading">Loading the classrooms…</div>
+      <div class="fallback" id="fallback" hidden>The 3D scene could not start in this browser. Every step works in the panel, and all the dialogue appears there.</div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="steps" role="tablist" aria-label="Lab steps">
+        <button role="tab" id="tab0" aria-controls="step0" aria-selected="true"><span class="n">1</span>Room A</button>
+        <button role="tab" id="tab1" aria-controls="step1" aria-selected="false" aria-disabled="true"><span class="n">2</span>Room B</button>
+        <button role="tab" id="tab2" aria-controls="step2" aria-selected="false" aria-disabled="true"><span class="n">3</span>Next day</button>
+        <button role="tab" id="tab3" aria-controls="step3" aria-selected="false" aria-disabled="true"><span class="n">4</span>Your call</button>
+      </div>
+
+      <!-- STEP 1: room A -->
+      <section class="step" id="step0" role="tabpanel" aria-labelledby="tab0">
+        <h3>Room A: the mistake</h3>
+        <p id="introA">Grade 7 math. Jonah usually does fine, but he slips on signs. Mr. Hale checks the warm-up problem on the board.</p>
+        <button class="act" id="playA" type="button" disabled>Watch the moment</button>
+        <div id="aMore" hidden>
+          <div class="log" id="logA"></div>
+          <p class="task" id="taskA" hidden>Turn on the lens: what is going on inside Jonah?</p>
+          <div id="cuesA" hidden>
+            <ul class="cues">
+              <li><i style="background:#c9463b">1</i><span><b>About him, not the work.</b> “You never pay attention” says nothing about which step went wrong.</span></li>
+              <li><i style="background:#b98a2e">2</i><span><b>A risky mistake.</b> The laugh tells the whole class that being wrong costs something.</span></li>
+            </ul>
+            <div class="note weak"><p>Jonah’s attention goes to the room and to himself. Little is left for the math.</p></div>
+          </div>
+          <button class="act" id="toB" type="button" hidden>Same mistake, Room B</button>
+        </div>
+      </section>
+
+      <!-- STEP 2: room B -->
+      <section class="step" id="step1" role="tabpanel" aria-labelledby="tab1" hidden>
+        <h3>Room B: the same mistake</h3>
+        <p id="introB">Same problem, same wrong answer. This time Ms. Ortiz responds.</p>
+        <button class="act" id="playB" type="button">Watch the moment</button>
+        <div id="bMore" hidden>
+          <div class="log" id="logB"></div>
+          <p class="task" id="taskB" hidden>Turn on the lens again. What is different inside Jonah?</p>
+          <div id="cuesB" hidden>
+            <ul class="cues">
+              <li><i style="background:#2b9c74">1</i><span><b>About the task.</b> Which step to check, and that it is a common slip.</span></li>
+              <li><i style="background:#206582">2</i><span><b>A safe mistake, same challenge.</b> Nobody laughs, and Jonah still fixes it himself.</span></li>
+            </ul>
+            <div class="note good"><p>His attention stays on the problem, so he finds the error. The work was not made easier.</p></div>
+          </div>
+          <button class="act" id="toNext" type="button" hidden>The next day</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: the next day -->
+      <section class="step" id="step2" role="tabpanel" aria-labelledby="tab2" hidden>
+        <h3>The next day</h3>
+        <p>Both teachers put a harder problem on the board and ask who wants to try it.</p>
+        <h5>Where will Jonah raise his hand?</h5>
+        <div class="chips" id="pred" role="group" aria-label="Your prediction">
+          <button class="chip" type="button" data-v="A">Room A</button>
+          <button class="chip" type="button" data-v="B">Room B</button>
+          <button class="chip" type="button" data-v="both">Both rooms</button>
+        </div>
+        <div id="nMore" hidden>
+          <div class="log" id="logN"></div>
+          <div class="note" id="nextNote" hidden></div>
+          <button class="act" id="toCall" type="button" hidden>Your call</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: your call -->
+      <section class="step" id="step3" role="tabpanel" aria-labelledby="tab3" hidden>
+        <h3>Your call</h3>
+        <p>Mr. Hale wants Jonah back in the conversation. Decide first: would each move help?</p>
+        <div class="prog" id="prog" aria-hidden="true"></div>
+        <div id="call"></div>
+      </section>
+    </aside>
+  </div>
+  <div class="endcard" id="endcard" hidden role="dialog" aria-labelledby="endTitle">
+        <div class="endbox">
+          <span class="kicker">Lab complete</span>
+          <h3 id="endTitle">Same mistake, two rooms</h3>
+          <ul>
+            <li>The task and the mistake were the same. What changed was the response: about the person in Room A, about the task in Room B.</li>
+            <li>Shame and threat took up the room Jonah needed to think. A safe climate freed it, without making the work any easier.</li>
+            <li>How mistakes are handled shapes who dares to try the next day, and what students come to believe they can do.</li>
+          </ul>
+          <p class="small">You can close this and continue with the chapter.</p>
+          <div class="endbtns"><button class="act" id="endBack" type="button">Close</button><button class="link" id="endReview" type="button">Start over</button></div>
+        </div>
+      </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODEL_BASE='models/';
+const ROOMX={A:-6,B:6};   // centres of the two identical classrooms
+
+/* ---------- content ---------- */
+const PEOPLE={
+  J:{name:'Jonah',model:'casual_male',sc:.58,skin:0xd9a066,shirt:0x206582,pants:0x3b4a57,hair:0x3a2616},
+  P:{name:'Priya',model:'casual2_female',sc:.58,skin:0x8d5524,shirt:0xcfaa65,pants:0x3b4a57,hair:0x1d1a17},
+  T:{name:'Theo',model:'casual2_male',sc:.58,skin:0xf1c27d,shirt:0x2b9c74,pants:0x55595e,hair:0x8a5a2b},
+  H:{name:'Mr. Hale',model:'suit_male',sc:.66,skin:0xe8b98f,suit:0x4a4f57,hair:0x6b6259,stand:true},
+  O:{name:'Ms. Ortiz',model:'suit_female',sc:.66,skin:0xc68642,suit:0x3f5a7a,hair:0x1d1a17,stand:true}};
+const SEATS={P:-1.15,J:0,T:1.15};
+const TEACHER={A:'H',B:'O'};
+/* [who, line, board state to show after the line] */
+const DIALOGUE={
+  A:[['H','Jonah, what did you get for x?'],['J','Um… x equals 2?','ans'],
+     ['H','Wrong again. You never pay attention, do you?','A'],['T','Ha! Again?']],
+  B:[['O','Jonah, what did you get for x?'],['J','Um… x equals 2?','ans'],
+     ['O','Good start. That first step trips up a lot of people. Which step changed the sign?'],
+     ['J','Oh… the minus 5. I should add it. So 2x is 14, and x is 7.','B'],
+     ['O','That’s it. Everyone, check that step in your own work.']]};
+const THOUGHT={A:{t:'Everyone’s looking at me. I’m just bad at math.',m:18},
+               B:{t:'Okay, it was one step, not me. I can fix that.',m:82}};
+const CALL=[
+  {t:'Give the problem back and ask Jonah to find the step where it went wrong.',ok:true,
+   fb:'Feedback on the task, with the challenge kept. He gets to fix it himself.'},
+  {t:'Give Jonah easier problems for a while, so he does not feel bad again.',ok:false,
+   fb:'It protects the feeling by removing the challenge. Support should help him cope with difficulty, not take it away.'},
+  {t:'Tell him, “You’re smart, don’t worry about it,” and move on to the next question.',ok:false,
+   fb:'Kind, but still about him, not the work. He learns nothing about the step, and the mistake stays something to hide.'},
+  {t:'Show two anonymous wrong answers and have the class find the step they share.',ok:true,
+   fb:'Mistakes become shared material. Being wrong becomes part of the work, which makes the room safer to try.'}];
+
+/* ---------- state and tabs ---------- */
+const st={step:0,maxStep:0,room:'A',lens:false,aDone:false,bDone:false,pred:null,nextDone:false,call:{},ci:0,ended:false};
+const tabs=[0,1,2,3].map(i=>$('tab'+i)),steps=[0,1,2,3].map(i=>$('step'+i));
+function setStep(i){if(i>st.maxStep)return;st.step=i;
+  tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.setAttribute('aria-disabled',k>st.maxStep);t.classList.toggle('done',k<st.maxStep);});
+  steps.forEach((s,k)=>{s.hidden=k!==i;if(k===i)s.scrollTop=0;});
+  goRoom(i===1?'B':'A');
+  // boards and signs that belong to this step
+  if(i===0)drawBoard('A',st.aDone?'A':'q');
+  if(i===1)drawBoard('B',st.bDone?'B':'q');
+  if(i===2){drawBoard('A','next');drawBoard('B','next');}
+  if(i===3)drawBoard('A','A');
+  showPills(i===2&&st.nextDone);
+  if(i===3)renderCall();
+  updateLensBtn();}
+function unlock(i){st.maxStep=Math.max(st.maxStep,i);setStep(i);}
+tabs.forEach((t,k)=>t.addEventListener('click',()=>setStep(k)));
+
+/* ---------- dialogue ---------- */
+const wait=t=>reduceMotion||!G.ok?0:Math.min(3800,1400+t.length*30);
+function play(room,lines,logEl,done){
+  let k=0;
+  const next=()=>{if(k>=lines.length){done&&done();return;}
+    const [who,text,board]=lines[k++];
+    say(room,who,text);logEl.insertAdjacentHTML('beforeend','<p><strong>'+PEOPLE[who].name+':</strong> “'+text+'”</p>');
+    if(board)setTimeout(()=>drawBoard(room,board),reduceMotion||!G.ok?0:700);
+    setTimeout(next,wait(text));};
+  next();
+}
+$('playA').addEventListener('click',()=>{$('playA').hidden=true;$('aMore').hidden=false;
+  play('A',DIALOGUE.A,$('logA'),()=>{st.aDone=true;$('taskA').hidden=false;updateLensBtn();if(!G.ok)setLens(true);});});
+$('toB').addEventListener('click',()=>{setLens(false);unlock(1);});
+$('playB').addEventListener('click',()=>{$('playB').hidden=true;$('bMore').hidden=false;
+  play('B',DIALOGUE.B,$('logB'),()=>{st.bDone=true;$('taskB').hidden=false;updateLensBtn();if(!G.ok)setLens(true);});});
+$('toNext').addEventListener('click',()=>{setLens(false);unlock(2);});
+
+/* ---------- lens ---------- */
+function updateLensBtn(){
+  const b=$('lensBtn');const ready=(st.step===0&&st.aDone)||(st.step===1&&st.bDone);
+  b.hidden=!ready;b.textContent=st.lens?'Lens on: inside Jonah':'Lens: what is Jonah thinking?';
+}
+function setLens(on){
+  st.lens=on;$('lensBtn').setAttribute('aria-pressed',on);
+  markers.forEach(m=>m.visible=on&&m.userData.room===st.room&&st.step<2);
+  if(on){const r=st.room;think(r,THOUGHT[r].t,THOUGHT[r].m);
+    // once the lens has been used, the cues replace the dialogue log, so the panel never needs scrolling
+    if(r==='A'){$('taskA').hidden=true;$('cuesA').hidden=false;$('toB').hidden=false;$('introA').hidden=true;if(G.ok)$('logA').hidden=true;}
+    else{$('taskB').hidden=true;$('cuesB').hidden=false;$('toNext').hidden=false;$('introB').hidden=true;if(G.ok)$('logB').hidden=true;}}
+  else if(thought)thought.hidden=true;
+  updateLensBtn();
+}
+$('lensBtn').addEventListener('click',()=>setLens(!st.lens));
+
+/* ---------- step 3: the next day ---------- */
+document.querySelectorAll('#pred .chip').forEach(c=>c.addEventListener('click',()=>{
+  if(st.pred)return;st.pred=c.dataset.v;
+  document.querySelectorAll('#pred .chip').forEach(x=>{x.disabled=true;x.setAttribute('aria-pressed',x===c);});
+  $('nMore').hidden=false;const log=$('logN');log.innerHTML='';
+  const line=(room,who,text)=>{say(room,who,text);log.insertAdjacentHTML('beforeend','<p><strong>'+PEOPLE[who].name+' (Room '+room+'):</strong> “'+text+'”</p>');};
+  const T=t=>reduceMotion||!G.ok?0:t;
+  goRoom('A');line('A','H','New problem. Who wants to try it?');
+  setTimeout(()=>{think('A','Not risking that again.',15);if(pill.A)pill.A.visible=true;
+    log.insertAdjacentHTML('beforeend','<p class="small">Room A: Jonah keeps his hand down.</p>');},T(2600));
+  setTimeout(()=>{goRoom('B');line('B','O','New problem. Who wants to try it?');},T(5600));
+  setTimeout(()=>{if(pill.B)pill.B.visible=true;line('B','J','Can I try? I think x is 6.');},T(8000));
+  setTimeout(()=>{line('B','O','Walk us through it, one step at a time.');},T(10600));
+  setTimeout(()=>{st.nextDone=true;
+    const right=st.pred==='B';
+    $('nextNote').className='note '+(right?'good':'weak');
+    $('nextNote').innerHTML='<p><strong>'+(right?'As you predicted: only in Room B.':'Only in Room B.')+'</strong> Same student, same ability. In Room A, silence became the safe choice, and his belief that he can do math took a hit. In Room B, being wrong was safe, so he takes the next risk.</p>';
+    $('nextNote').hidden=false;$('toCall').hidden=false;
+    if(G.ok)log.hidden=true;},T(13000));
+}));
+$('toCall').addEventListener('click',()=>{if(thought)thought.hidden=true;unlock(3);});
+
+/* ---------- step 4: one move at a time, decided before the explanation ---------- */
+function renderCall(){
+  const n=Math.min(st.ci,CALL.length-1),o=CALL[n],pick=st.call[n];
+  $('prog').innerHTML=CALL.map((x,k)=>'<i class="'+(k<=n?'on':'')+'"></i>').join('');
+  let h='<div class="card'+(pick==null?'':(o.ok?' ok':' no'))+'"><span class="small">Move '+(n+1)+' of '+CALL.length+'</span><span class="ct">'+o.t+'</span>';
+  if(pick==null)h+='<span class="sort"><button type="button" class="chip" data-v="1">Helps</button><button type="button" class="chip" data-v="0">Doesn’t help</button></span>';
+  else h+='<span class="vd"><b>'+(pick===o.ok?'Yes: it ':'Not quite: it ')+(o.ok?'helps.':'doesn’t help.')+'</b> '+o.fb+'</span>';
+  h+='</div>';
+  const done=Object.keys(st.call).length===CALL.length;
+  if(pick!=null&&n<CALL.length-1)h+='<button class="act" type="button" id="nextMove">Next move</button>';
+  if(done){const agree=CALL.filter((x,k)=>st.call[k]===x.ok).length;
+    h+='<p class="small">You judged '+agree+' of '+CALL.length+' moves as the chapter would. The moves that help keep the challenge and aim the feedback at the task.</p>';}
+  $('call').innerHTML=h;
+  $('call').querySelectorAll('.sort .chip').forEach(c=>c.addEventListener('click',()=>{st.call[n]=c.dataset.v==='1';renderCall();}));
+  const nb=$('nextMove');if(nb)nb.addEventListener('click',()=>{st.ci++;renderCall();});
+  if(done&&!st.ended){st.ended=true;setTimeout(()=>{
+    // the end card covers the whole element, so leave full screen first
+    if(fsEl()===stageEl)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(stageEl.classList.contains('fs-fallback'))fbOff();
+    $('endcard').hidden=false;$('endBack').focus();},900);}
+}
+
+/* ---------- balloons ---------- */
+const bal={},sayT={},talk={};
+function balloon(key){if(!bal[key]){const b=document.createElement('div');b.className='bal';b.hidden=true;b.setAttribute('role','status');$('balloons').appendChild(b);bal[key]=b;}return bal[key];}
+function say(room,who,text){
+  const key=room+who;clearBalloons();
+  const b=balloon(key),p=PEOPLE[who];clearTimeout(sayT[key]);b.hidden=false;
+  if(reduceMotion||!G.ok){b.innerHTML='<b>'+p.name+'</b>'+text;talk[key]=performance.now()+1800;return;}
+  b.innerHTML='<b>'+p.name+'</b><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+  sayT[key]=setTimeout(()=>{b.innerHTML='<b>'+p.name+'</b>'+text;talk[key]=performance.now()+1800;},600);
+}
+let thought=null,thoughtRoom='A';
+function think(room,text,m){
+  clearBalloons();thoughtRoom=room;
+  if(!thought){thought=document.createElement('div');thought.className='bal think';thought.setAttribute('role','status');$('balloons').appendChild(thought);}
+  thought.hidden=false;
+  thought.innerHTML='<b>Jonah (thinking)</b>'+text+'<span class="meter" id="meter">Room to think<span><i style="width:80%"></i></span></span>';
+  const i=thought.querySelector('.meter i'),mt=thought.querySelector('.meter');
+  // the meter starts where it was before the moment and settles where the moment leaves it
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.width=m+'%';mt.classList.toggle('low',m<40);}));
+}
+function clearBalloons(){Object.values(bal).forEach(b=>b.hidden=true);if(thought)thought.hidden=true;}
+
+/* ---------- 3D ---------- */
+const G={ok:typeof THREE!=='undefined'&&typeof THREE.GLTFLoader!=='undefined'&&!!THREE.SkeletonUtils};
+const canvas=$('cv');
+let renderer,scene,camera;
+const objs={},mixers=[],markers=[],boards={},pill={};
+const view={yaw:0,pitch:0,dist:5.8,cx:ROOMX.A+1.1,tx:ROOMX.A+1.1};
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o||{}));}
+function box(w,h,d,m,x,y,z,parent){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(parent||scene).add(b);return b;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return {tex:t,ctx:x};}
+function lin(h){return new THREE.Color(h).convertSRGBToLinear();}
+function sprite(w,h,draw,sx,sy){const {tex}=canvasTex(w,h,draw);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));s.scale.set(sx,sy,1);s.renderOrder=5;scene.add(s);return s;}
+function marker(label,col,x,y,z,room){
+  const s=sprite(128,128,(c)=>{c.fillStyle=col;c.beginPath();c.arc(64,64,58,0,7);c.fill();c.lineWidth=8;c.strokeStyle='#fff';c.stroke();
+    c.fillStyle='#fff';c.font='700 64px "DM Sans", Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(label,64,68);},.3,.3);
+  s.position.set(x,y,z);s.visible=false;s.userData.room=room;markers.push(s);
+}
+function pillSprite(text,bg,fg){
+  return sprite(320,96,(c,w,h)=>{c.fillStyle=bg;c.beginPath();const r=44;c.moveTo(r,4);c.arcTo(w-4,4,w-4,h-4,r);c.arcTo(w-4,h-4,4,h-4,r);c.arcTo(4,h-4,4,4,r);c.arcTo(4,4,w-4,4,r);c.fill();
+    c.fillStyle=fg;c.font='700 44px "DM Sans", Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2+3);},.62,.186);
+}
+/* one classroom; both rooms are built the same way on purpose, so only the response differs */
+function room(R){
+  const x0=ROOMX[R];
+  box(9,.04,8,mat(0xd6d0c4,{roughness:.95}),x0,-.02,-.5);
+  const wall=mat(0xeef0ea);box(9,3.6,.1,wall,x0,1.8,-3.2);box(.1,3.6,8,wall,x0-4.5,1.8,-.5);
+  box(9,.9,.03,mat(0x9fb8c2),x0,.45,-3.14);
+  [x0-1.2,x0+.8].forEach(x=>box(1.4,1.2,.04,mat(0xcfe6ef,{roughness:.2}),x,2.0,-3.13));
+  // room sign and a number-line poster
+  const sg=canvasTex(512,160,(c,w,h)=>{c.fillStyle='#092f49';c.fillRect(0,0,w,h);c.fillStyle='#cfaa65';c.fillRect(0,h-14,w,14);
+    c.fillStyle='#fff';c.font='700 64px "DM Sans", Arial, sans-serif';c.textAlign='center';c.fillText('Room '+R,w/2,82);
+    c.font='500 30px "DM Sans", Arial, sans-serif';c.fillText('Grade 7 · Math',w/2,126);});
+  const sm=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.31),new THREE.MeshBasicMaterial({map:sg.tex}));sm.position.set(x0-3.0,2.55,-3.13);scene.add(sm);
+  const nl=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#092f49';c.lineWidth=4;c.beginPath();c.moveTo(20,64);c.lineTo(w-20,64);c.stroke();
+    c.fillStyle='#092f49';c.font='600 26px "DM Sans", Arial, sans-serif';c.textAlign='center';
+    for(let k=-5;k<=5;k++){const x=w/2+k*44;c.fillRect(x-2,52,4,24);c.fillText(String(k).replace('-','−'),x,108);}});
+  const np=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:nl.tex}));np.position.set(x0+2.6,2.5,-3.13);scene.add(np);
+  // front-row desks and chairs, plus a second row for a sense of the class
+  const top=mat(0xe7dfcf),leg=mat(0x8796a0),seat=mat(0x104f6d);
+  const desk=(x,z)=>{box(.92,.05,.52,top,x,.74,z);[[-.4,-.2],[.4,-.2],[-.4,.2],[.4,.2]].forEach(([a,b])=>box(.04,.72,.04,leg,x+a,.36,z+b));};
+  const chair=(x,z)=>{box(.42,.04,.4,seat,x,.44,z);box(.42,.38,.04,seat,x,.65,z-.2);[[-.18,-.17],[.18,-.17],[-.18,.17],[.18,.17]].forEach(([a,b])=>box(.03,.42,.03,leg,x+a,.21,z+b));};
+  Object.values(SEATS).forEach(sx=>{desk(x0+sx,.42);chair(x0+sx,-.2);});
+  [-2.2,-1.05,.1].forEach(sx=>{desk(x0+sx,-1.65);chair(x0+sx,-2.25);});
+  // a whiteboard on an easel at the front, turned towards the students and the viewer
+  const g=new THREE.Group();g.position.set(x0+3.55,0,-1.95);g.rotation.y=-.38;scene.add(g);
+  const bd=canvasTex(1024,700,()=>{});boards[R]={ctx:bd.ctx,tex:bd.tex};
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.44),new THREE.MeshBasicMaterial({map:bd.tex}));pl.position.set(0,1.6,.03);g.add(pl);
+  box(2.2,1.54,.04,mat(0x8796a0),0,1.6,0,g);
+  [[-.9],[.9]].forEach(([a])=>box(.05,.9,.05,leg,a,.45,0,g));box(2.0,.05,.12,leg,0,.88,.06,g);
+  drawBoard(R,'q');
+  // lens markers: 1 on the teacher, 2 on the class
+  if(R==='A'){marker('1','#c9463b',x0+1.85,2.2,-1.3,'A');marker('2','#b98a2e',x0+1.15,1.55,-.18,'A');}
+  else{marker('1','#2b9c74',x0+1.85,2.2,-1.3,'B');marker('2','#206582',x0+1.15,1.55,-.18,'B');}
+  // next-day signs above Jonah
+  pill[R]=R==='A'?pillSprite('Stays quiet','#8a99a3','#fff'):pillSprite('Hand up!','#cfaa65','#092f49');
+  pill[R].position.set(x0,1.92,-.18);pill[R].visible=false;
+}
+/* the whiteboard: the warm-up problem, Jonah's answer, and each teacher's mark */
+function drawBoard(R,state){
+  const b=boards[R];if(!b)return;const c=b.ctx,w=1024,h=700;
+  c.fillStyle='#fdfefe';c.fillRect(0,0,w,h);c.textAlign='left';
+  c.fillStyle='#1d4f8a';c.font='600 46px "DM Sans", Arial, sans-serif';
+  if(state==='next'){c.fillText('New problem',50,80);c.fillStyle='#092f49';c.font='600 92px Georgia, serif';c.fillText('3(x − 2) = 12',50,250);
+    c.fillStyle='#677884';c.font='500 40px "DM Sans", Arial, sans-serif';c.fillText('Who wants to try it?',50,360);b.tex.needsUpdate=true;return;}
+  c.fillText('Warm-up',50,80);c.fillStyle='#092f49';c.font='600 84px Georgia, serif';c.fillText('2x − 5 = 9',50,200);
+  if(state!=='q'){
+    c.fillStyle='#677884';c.font='500 36px "DM Sans", Arial, sans-serif';c.fillText('Jonah:',50,285);
+    c.fillStyle='#33444f';c.font='600 66px Georgia, serif';['2x = 9 − 5','2x = 4','x = 2'].forEach((t,i)=>c.fillText(t,60,375+i*95));
+  }
+  if(state==='A'){ // a big red cross over the answer
+    c.strokeStyle='#c9463b';c.lineWidth=14;c.lineCap='round';c.beginPath();c.moveTo(360,490);c.lineTo(470,600);c.moveTo(470,490);c.lineTo(360,600);c.stroke();}
+  if(state==='B'){ // the step that changed the sign is circled, and the fix written next to it
+    c.strokeStyle='#cfaa65';c.lineWidth=8;c.beginPath();c.ellipse(225,355,210,60,0,0,7);c.stroke();
+    c.fillStyle='#1e7a5a';c.font='600 66px Georgia, serif';['2x = 9 + 5','2x = 14','x = 7'].forEach((t,i)=>c.fillText(t,540,375+i*95));
+    c.strokeStyle='#2b9c74';c.lineWidth=14;c.lineCap='round';c.beginPath();c.moveTo(780,545);c.lineTo(815,580);c.lineTo(885,500);c.stroke();}
+  b.tex.needsUpdate=true;
+}
+/* The pack keeps the eyebrows in the same "Face" material as the eyes, in light cream: paint the eyebrows
+   with the character's hair colour. Each character gets its own copy of the small face mesh. */
+function fixBrows(obj){
+  let hair=null;obj.traverse(m=>{if(!m.isMesh||hair)return;(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>{if(x.name==='Hair')hair=x.color;});});
+  if(!hair)return;
+  obj.traverse(m=>{
+    if(!m.isMesh||Array.isArray(m.material)||m.material.name!=='Face')return;
+    m.geometry=m.geometry.clone();const p=m.geometry.attributes.position,n=p.count,col=new Float32Array(n*3),face=m.material.color.clone();
+    for(let i=0;i<n;i++){const c=p.getY(i)>2.66?hair:face;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+    m.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
+    m.material.vertexColors=true;m.material.color.setRGB(1,1,1);m.material.needsUpdate=true;
+  });
+}
+function dress(obj,p){
+  obj.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();const n=m.material.name;
+    if(n==='Skin')m.material.color.copy(lin(p.skin));else if(n==='Hair')m.material.color.copy(lin(p.hair));
+    else if(n==='Shirt'&&p.shirt)m.material.color.copy(lin(p.shirt));else if(n==='Pants'&&p.pants)m.material.color.copy(lin(p.pants));
+    else if(n==='Black'&&p.suit)m.material.color.copy(lin(p.suit));
+    m.frustumCulled=false;});
+  fixBrows(obj);
+}
+function loadGLB(url){return new Promise((res,rej)=>new THREE.GLTFLoader().load(url,res,undefined,rej));}
+function addPerson(R,id,gltf){
+  const p=PEOPLE[id],o=THREE.SkeletonUtils.clone(gltf.scene);dress(o,p);o.scale.setScalar(p.sc);scene.add(o);
+  const clip=gltf.animations.find(a=>a.name===(p.stand?'Idle':'Seated'))||gltf.animations[0];
+  const mx=new THREE.AnimationMixer(o);if(clip)mx.clipAction(clip).play();mx.update(Math.random()*2);mixers.push(mx);
+  let head=null;o.traverse(b=>{if(b.isBone&&b.name==='Head')head=b;});
+  const x0=ROOMX[R],O={o,p,head:head?{b:head,rx:head.rotation.x,ry:head.rotation.y}:null,anchor:new THREE.Vector3()};
+  if(p.stand){o.position.set(x0+1.85,0,-1.3);o.rotation.y=Math.atan2(-1.85,1.1);O.anchor.set(x0+1.85,1.95,-1.3);}
+  else{const sx=SEATS[id],yoff=.465-.39*p.sc;o.position.set(x0+sx,yoff,.42*p.sc-.2);O.anchor.set(x0+sx,yoff+2.4*p.sc,-.2);}
+  objs[R+id]=O;
+}
+async function buildScene(){
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xeef2f1);
+  camera=new THREE.PerspectiveCamera(42,1,.05,60);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9ad98,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(2,7,5);scene.add(dl);
+  room('A');room('B');
+  const ids=Object.keys(PEOPLE),gl=await Promise.all(ids.map(id=>loadGLB(MODEL_BASE+PEOPLE[id].model+'.glb')));
+  const G2={};ids.forEach((id,i)=>G2[id]=gl[i]);
+  ['A','B'].forEach(R=>{['P','J','T'].forEach(id=>addPerson(R,id,G2[id]));addPerson(R,TEACHER[R],G2[TEACHER[R]]);});
+}
+function goRoom(R,instant){
+  $('roomtag').textContent='Room '+R+(R==='A'?' · Mr. Hale':' · Ms. Ortiz');
+  if(st.room===R)return;st.room=R;clearBalloons();setLens(false);
+  if(!G.ok||!scene)return;view.tx=ROOMX[R]+1.1;if(reduceMotion||instant&&st.step!==2)view.cx=view.tx;view.yaw=0;view.pitch=0;
+}
+function showPills(on){if(pill.A){pill.A.visible=on;pill.B.visible=on;}}
+function applyCam(){
+  const y=view.yaw,p=.2+view.pitch,t=new THREE.Vector3(view.cx,1.3,-.8);
+  camera.position.set(t.x+Math.sin(y)*Math.cos(p)*view.dist,t.y+Math.sin(p)*view.dist,t.z+Math.cos(y)*Math.cos(p)*view.dist);camera.lookAt(t);
+}
+const tmp=G.ok?new THREE.Vector3():null;
+function pin(b,O,r){
+  tmp.copy(O.anchor).project(camera);
+  const x=(tmp.x*.5+.5)*r.width,y=(-tmp.y*.5+.5)*r.height,half=b.offsetWidth/2;
+  b.style.left=Math.max(half+6,Math.min(r.width-half-6,x))+'px';b.style.top=Math.max(b.offsetHeight+18,y)+'px';
+}
+function placeBalloons(){
+  const r=canvas.getBoundingClientRect();
+  Object.keys(bal).forEach(k=>{const b=bal[k],O=objs[k];if(b.hidden||!O)return;pin(b,O,r);});
+  if(thought&&!thought.hidden&&objs[thoughtRoom+'J'])pin(thought,objs[thoughtRoom+'J'],r);
+}
+let lastT=0;
+function loop(now){const dt=Math.min(.1,(now-(lastT||now))/1000);lastT=now;
+  mixers.forEach(m=>m.update(dt));
+  view.cx+=(view.tx-view.cx)*Math.min(1,dt*3.2);
+  Object.keys(objs).forEach(k=>{const h=objs[k].head;if(!h)return;const on=now<(talk[k]||0);
+    h.b.rotation.x=h.rx+(on?Math.sin(now*.011)*.07:0);h.b.rotation.y=h.ry+(on?Math.sin(now*.004)*.08:0);});
+  applyCam();renderer.render(scene,camera);placeBalloons();requestAnimationFrame(loop);}
+function resize(){if(!renderer)return;const r=canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=r.width/Math.max(1,r.height);
+  view.dist=camera.aspect<1.2?7.8:5.6;camera.updateProjectionMatrix();}
+
+/* turning the view */
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;view.yaw=Math.max(-.6,Math.min(.6,drag.yaw-(e.clientX-drag.x)*.003));view.pitch=Math.max(-.2,Math.min(.4,drag.pitch+(e.clientY-drag.y)*.0025));});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('keydown',e=>{const k=e.key;let u=true;
+  if(k==='ArrowLeft')view.yaw=Math.min(.6,view.yaw+.05);else if(k==='ArrowRight')view.yaw=Math.max(-.6,view.yaw-.05);
+  else if(k==='ArrowUp')view.pitch=Math.min(.4,view.pitch+.04);else if(k==='ArrowDown')view.pitch=Math.max(-.2,view.pitch-.04);else u=false;if(u)e.preventDefault();});
+$('viewBtn').addEventListener('click',()=>{view.yaw=0;view.pitch=0;});
+
+/* ---------- height and full screen (as in the other labs) ---------- */
+let lastH=0;
+function postHeight(){const h=Math.ceil($('lab').getBoundingClientRect().height);if(Math.abs(h-lastH)<3)return;lastH=h;try{parent.postMessage({type:'climate-lab-height',height:h},'*');}catch(e){}}
+function fitHeight(){const sh=(window.screen&&screen.availHeight)||900,narrow=document.documentElement.clientWidth<860;
+  document.documentElement.style.setProperty('--appH',(narrow?Math.max(720,Math.min(900,sh-110)):Math.max(600,Math.min(760,sh-250)))+'px');}
+const stageEl=$('stage'),fsBtn=$('fsBtn');let hostFrame=null,hostStyle='';try{hostFrame=window.frameElement;}catch(e){}
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function syncFs(){const on=fsEl()===stageEl||stageEl.classList.contains('fs-fallback');stageEl.classList.toggle('fs-on',on);fsBtn.textContent=on?'Exit full screen':'Full screen';fsBtn.setAttribute('aria-pressed',on);setTimeout(resize,60);}
+function stretchHost(on){if(!hostFrame)return;try{if(on){hostStyle=hostFrame.getAttribute('style')||'';hostFrame.style.cssText=hostStyle+';position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;border:0;background:#fbfcfc';}else hostFrame.setAttribute('style',hostStyle);}catch(e){}}
+function fbOn(){stretchHost(true);stageEl.classList.add('fs-fallback');syncFs();}
+function fbOff(){stageEl.classList.remove('fs-fallback');stretchHost(false);syncFs();}
+fsBtn.addEventListener('click',()=>{if(fsEl()===stageEl){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+  if(stageEl.classList.contains('fs-fallback')){fbOff();return;}
+  const req=stageEl.requestFullscreen||stageEl.webkitRequestFullscreen;if(req){try{const p=req.call(stageEl);if(p&&p.catch)p.catch(fbOn);}catch(e){fbOn();}}else fbOn();});
+document.addEventListener('fullscreenchange',syncFs);document.addEventListener('webkitfullscreenchange',syncFs);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stageEl.classList.contains('fs-fallback'))fbOff();});
+$('resetBtn').addEventListener('click',()=>location.reload());
+$('endBack').addEventListener('click',()=>{$('endcard').hidden=true;try{parent.postMessage({type:'climate-lab-complete'},'*');}catch(e){}});
+$('endReview').addEventListener('click',()=>location.reload());
+window.addEventListener('resize',()=>{fitHeight();resize();postHeight();});
+
+/* ---------- boot ---------- */
+fitHeight();setStep(0);
+const ready=()=>{$('loading').hidden=true;$('playA').disabled=false;};
+if(G.ok){
+  buildScene().then(()=>{ready();resize();requestAnimationFrame(loop);})
+    .catch(err=>{console.error(err);G.ok=false;ready();$('fallback').hidden=false;canvas.hidden=true;});
+}else{ready();$('fallback').hidden=false;canvas.hidden=true;}
+postHeight();setTimeout(postHeight,400);
+})();
+</script>
+</body>
+</html>
